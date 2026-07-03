@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>4&nbsp; WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection – Advanced Python Programming</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../socket/04_python_concurrency.html" rel="next">
+<link href="../socket/02_socket_basics.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-d5e79adbea592b198364091c1ec751c3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<meta name="mermaid-theme" content="default">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar docked quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../socket/01_networking_handson.html">Networking Fundamentals</a></li><li class="breadcrumb-item"><a href="../socket/03_websockets_and_socketio.html"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Advanced Python Programming</a> 
+        <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Python Foundations</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundations/01_how_python_runs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Networking Fundamentals</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/01_networking_handson.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/02_socket_basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/03_websockets_and_socketio.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/04_python_concurrency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Python Concurrency — threads, processes, and the async event loop</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/05_websocket_programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">WebSocket Programming — build it, run it, watch it push</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking in Admach</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/06_admach_sockets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Sockets in Admach — applying the basics to the real inspection system</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/07_admach_realtime_architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Admach Real-Time Architecture — what the system <em>should</em> look like</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Concurrency — Threads in Depth</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/01_what_is_a_thread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/02_thread_class_and_workers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/03_race_conditions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/04_lock_and_rlock.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#a-short-history" id="toc-a-short-history" class="nav-link active" data-scroll-target="#a-short-history"><span class="header-section-number">4.1</span> A short history</a></li>
+  <li><a href="#the-problem-websockets-solve" id="toc-the-problem-websockets-solve" class="nav-link" data-scroll-target="#the-problem-websockets-solve"><span class="header-section-number">4.2</span> The problem WebSockets solve</a></li>
+  <li><a href="#how-a-websocket-starts-the-upgrade" id="toc-how-a-websocket-starts-the-upgrade" class="nav-link" data-scroll-target="#how-a-websocket-starts-the-upgrade"><span class="header-section-number">4.3</span> How a WebSocket starts: the upgrade</a></li>
+  <li><a href="#the-full-layer-stack" id="toc-the-full-layer-stack" class="nav-link" data-scroll-target="#the-full-layer-stack"><span class="header-section-number">4.4</span> The full layer stack</a></li>
+  <li><a href="#what-socket.io-adds" id="toc-what-socket.io-adds" class="nav-link" data-scroll-target="#what-socket.io-adds"><span class="header-section-number">4.5</span> What Socket.IO adds</a></li>
+  <li><a href="#is-it-finally-a-broadcast-no." id="toc-is-it-finally-a-broadcast-no." class="nav-link" data-scroll-target="#is-it-finally-a-broadcast-no."><span class="header-section-number">4.6</span> Is it <em>finally</em> a broadcast? (No.)</a></li>
+  <li><a href="#where-this-fits" id="toc-where-this-fits" class="nav-link" data-scroll-target="#where-this-fits"><span class="header-section-number">4.7</span> Where this fits</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../socket/01_networking_handson.html">Networking Fundamentals</a></li><li class="breadcrumb-item"><a href="../socket/03_websockets_and_socketio.html"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><em>“If a raw socket already gives me a two-way pipe, why does the web need a whole separate thing called a WebSocket? And once I have one, is it finally a broadcast?”</em></p>
+</blockquote>
+<p>The <a href="../socket/02_socket_basics.html">previous chapter</a> built the foundation: a socket is a file descriptor, identified by IP + port, made reliable and private by TCP, with a server that waits and a client that dials. That’s everything two <em>server</em> programs need to talk. But a <strong>browser</strong> can’t just call <code>socket()</code> and <code>connect()</code> — the web was built on a different conversation pattern, and bridging that gap is exactly what WebSockets and Socket.IO are for.</p>
+<p>This chapter adds the three layers that turn a raw TCP socket into a named, browser-friendly, real-time event channel — and keeps the same hard rule from before: <strong>it is still not a broadcast.</strong></p>
+<section id="a-short-history" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="a-short-history"><span class="header-section-number">4.1</span> A short history</h2>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>▶ Where WebSockets (2011) and Socket.IO (2010–) came from
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>WebSocket (RFC 6455, 2011)</strong> — a protocol that lets a <em>browser</em> hold a long-lived, two-way connection to a server. Before it, browsers could only do request→response (HTTP). WebSocket reuses the HTTP port (80/443) to start, then “upgrades” the connection so the server can push data to the page at any time.</li>
+<li><strong>Socket.IO (2010–, JavaScript/Python libraries)</strong> — a <em>library</em> layered on top of WebSocket (with fallbacks) that adds reconnection, named events (<code>emit("event", ...)</code>), rooms, and broadcasting helpers. It exists in many languages — <code>socket.io-client</code> in the browser, <code>python-socketio</code> on a Python server, and so on.</li>
+</ul>
+<p>So the full stack, from the raw socket you already know up to a named event, is: <strong>Berkeley socket → TCP → WebSocket → Socket.IO → your application event.</strong></p>
+</div>
+</div>
+</div>
+</section>
+<section id="the-problem-websockets-solve" class="level2" data-number="4.2">
+<h2 data-number="4.2" class="anchored" data-anchor-id="the-problem-websockets-solve"><span class="header-section-number">4.2</span> The problem WebSockets solve</h2>
+<p>Imagine a server that wants to <strong>push</strong> something to a browser the moment it happens — a chat message, a stock tick, a live sensor reading. With plain HTTP, the server <em>cannot start the conversation</em>. HTTP is strictly <strong>request → response</strong>: the browser asks, the server answers, the connection closes. The server has no way to say “hey, something new happened” unprompted.</p>
+<p>Before WebSockets, people faked it with <strong>polling</strong> — the browser asking, over and over, <em>“anything new? anything new? anything new?”</em>:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">sequenceDiagram
+    participant B as Browser
+    participant S as Server
+    Note over B,S: HTTP polling — the browser must keep asking
+    B-&gt;&gt;S: GET /updates ?  (nothing yet)
+    S--&gt;&gt;B: 200 — empty
+    B-&gt;&gt;S: GET /updates ?  (nothing yet)
+    S--&gt;&gt;B: 200 — empty
+    B-&gt;&gt;S: GET /updates ?  (finally!)
+    S--&gt;&gt;B: 200 — { new data }
+    Note over B,S: wasteful: most requests return nothing,&lt;br/&gt;and updates are late by up to one poll interval
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Polling is wasteful (most requests return nothing) and laggy (an update waits until the next poll). What you actually want is a <strong>connection that stays open</strong>, so the server can speak whenever it has something to say. That is precisely a TCP socket’s natural behavior — but the browser couldn’t open one directly. WebSocket is the bridge.</p>
+</section>
+<section id="how-a-websocket-starts-the-upgrade" class="level2" data-number="4.3">
+<h2 data-number="4.3" class="anchored" data-anchor-id="how-a-websocket-starts-the-upgrade"><span class="header-section-number">4.3</span> How a WebSocket starts: the upgrade</h2>
+<p>A WebSocket doesn’t bypass HTTP — it <strong>begins</strong> as an ordinary HTTP request and then <em>transforms</em>. The browser sends a normal-looking request carrying a special header, <code>Upgrade: websocket</code>. If the server agrees, it replies “switching protocols,” and from that instant <strong>the same TCP connection stops speaking HTTP and starts speaking WebSocket</strong> — a persistent, full-duplex (both directions at once) channel.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">sequenceDiagram
+    participant B as Browser
+    participant S as Server
+    B-&gt;&gt;S: HTTP GET  (Upgrade: websocket)
+    S--&gt;&gt;B: 101 Switching Protocols
+    Note over B,S: same TCP socket — now full-duplex WebSocket
+    par either side may speak anytime
+        S--&gt;&gt;B: push "update"
+        B-&gt;&gt;S: send "command"
+    end
+    B--xS: close
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>The key wins:</p>
+<ul>
+<li>It starts over the <strong>normal web port</strong> (80/443), so it sails through firewalls and proxies that already allow web traffic.</li>
+<li>After the upgrade, the connection is <strong>kept open</strong> and is <strong>two-way</strong> — the server can push without being asked. That’s the whole point.</li>
+</ul>
+</section>
+<section id="the-full-layer-stack" class="level2" data-number="4.4">
+<h2 data-number="4.4" class="anchored" data-anchor-id="the-full-layer-stack"><span class="header-section-number">4.4</span> The full layer stack</h2>
+<p>So a WebSocket message is, underneath, just <strong>TCP bytes</strong> — with WebSocket framing wrapped around them, and (usually) a convenience library wrapped around <em>that</em>:</p>
+<pre><code>your application event
+   └─ Socket.IO      (named events, reconnect, sid)
+        └─ WebSocket  (keeps the connection open, server can push)
+             └─ TCP    (reliable, ordered, private byte-stream)  ← the actual transport
+                  └─ IP (routing to the machine)</code></pre>
+<p>It’s worth separating <em>what each layer buys you</em>, because they solve genuinely different problems:</p>
+<ul>
+<li><strong>TCP</strong> does the real transport work: it guarantees each message’s bytes arrive <strong>complete, in order, and only to that one client</strong> — if a packet drops, TCP silently resends it. This is why a message never shows up half-corrupted or out of sequence. (This is the layer from the previous chapter.)</li>
+<li><strong>WebSocket</strong> solves a <em>different</em> problem — not reliability, but <strong>“the server can push without being asked.”</strong> It upgrades one HTTP connection into a persistent two-way pipe, so the server can send the instant it has something. <strong>That’s what makes it <em>streaming</em> rather than <em>polling</em>.</strong></li>
+<li><strong>Socket.IO</strong> adds the developer conveniences on top: named events, automatic reconnection, and per-client IDs.</li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Why TCP and not UDP for a real-time stream?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>TCP’s reliability isn’t free — it brings <strong>head-of-line blocking</strong>. Because TCP refuses to hand your program byte <em>N+1</em> until byte <em>N</em> has arrived, a single lost packet from an <em>old</em> message makes the <em>next</em> one wait behind the retransmit. For most data that’s exactly what you want; for some it isn’t.</p>
+<p>This is precisely why <strong>real-time video</strong> (a video call, live TV) often <em>avoids</em> TCP and rides <strong>UDP</strong> instead — there, a dropped frame is better skipped than waited for, and freshness beats completeness. UDP is the “radio broadcast” transport: fast, connectionless, no delivery guarantees.</p>
+<p>WebSocket runs on <strong>TCP</strong>, so it is the right choice when you stream <strong>discrete messages you must not lose or scramble</strong> (chat, events, structured data, individual result frames) — <em>not</em> a continuous 60 fps feed where a stale frame is worthless.</p>
+<blockquote class="blockquote">
+<p><strong>WebSocket gives you the always-open, server-can-push pipe; TCP underneath makes the streamed bytes reliable, ordered, and private. Use it when losing or reordering a message is worse than a little latency.</strong></p>
+</blockquote>
+<p>If you ever need true high-rate live video, <em>that</em> is the moment you’d reconsider the transport — WebRTC / UDP territory.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="what-socket.io-adds" class="level2" data-number="4.5">
+<h2 data-number="4.5" class="anchored" data-anchor-id="what-socket.io-adds"><span class="header-section-number">4.5</span> What Socket.IO adds</h2>
+<p>Raw WebSocket gives you one anonymous stream of bytes in each direction. <strong>Socket.IO</strong> wraps it and adds the things you actually want when building an app:</p>
+<ol type="1">
+<li><strong>Named events.</strong> Instead of inspecting raw bytes, you <code>emit("chat", payload)</code> on one side and <code>socket.on("chat", handler)</code> on the other. Many independent named channels share the one connection.</li>
+<li><strong>Automatic reconnection.</strong> If the connection drops, the client transparently re-dials and resumes — you don’t hand-roll retry logic.</li>
+<li><strong>A per-client session id, the <code>sid</code>.</strong> Every connected client gets a short label the server can use to refer to it.</li>
+<li><strong>Rooms.</strong> A way to tag a subset of clients so you can target a group with one call.</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ What a <code>sid</code> actually is — and why it’s only a <em>local</em> name
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>When a client connects, Socket.IO assigns that conversation a <strong>session id</strong> (<code>sid</code>) — a short string like <code>"x8Kf…"</code>. It is just a <strong>label for one of those per-client sockets</strong> the server is holding.</p>
+<p>Crucially, the <code>sid</code> is a <em>lookup key into a table that lives inside the server process</em>: <code>sid → that client's socket</code>. Handing the <code>sid</code> string to another process is like handing someone the <em>extension number</em> “37” — useless unless you are sitting at the switchboard that actually has handset #37 plugged in. The switchboard (the table) lives in one server process’s memory.</p>
+<p>This is the same lesson as the file-descriptor point from the previous chapter, one level up: <strong>a <code>sid</code> lets you <em>name</em> a connection, not <em>reach into another process</em> to use it.</strong> It matters the moment you have more than one process — which is exactly the situation the Admach chapter explores.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="is-it-finally-a-broadcast-no." class="level2" data-number="4.6">
+<h2 data-number="4.6" class="anchored" data-anchor-id="is-it-finally-a-broadcast-no."><span class="header-section-number">4.6</span> Is it <em>finally</em> a broadcast? (No.)</h2>
+<p>This is the question that survives every layer, so let’s kill it once and for all.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>A WebSocket is never a broadcast
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>WebSocket is built on <strong>TCP</strong>, and TCP is a private 1-to-1 byte stream. 50 browsers = <strong>50 separate WebSocket connections</strong>, each its own socket held by the server.</p>
+<p>“Send to everyone” (<code>io.emit(...)</code>, or emitting to a room) is <strong>always</strong> the server <strong>looping over the connections it holds and writing a copy into each</strong> — application-level fan-out, never a network broadcast. There is no shared frequency; there is one busy operator with a stack of handsets.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ But pub/sub systems <em>feel</em> like broadcast — aren’t they?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Redis pub/sub, MQTT, Kafka — they <em>feel</em> like broadcast, but underneath they work exactly the same way: a <strong>broker holds each subscriber’s connection</strong> and copies the message to each one. The fan-out is just moved into the broker. True one-to-many-on-the-wire broadcast does exist — <strong>UDP multicast</strong> — but it is connectionless and unreliable, the opposite of the guarantees you rely on with WebSockets. So whenever you see “broadcast” in a TCP-based system, read it as “a loop someone else is running for you.”</p>
+</div>
+</div>
+</div>
+</section>
+<section id="where-this-fits" class="level2" data-number="4.7">
+<h2 data-number="4.7" class="anchored" data-anchor-id="where-this-fits"><span class="header-section-number">4.7</span> Where this fits</h2>
+<p>You now have the whole stack, from the raw socket of the previous chapter up to a named, reliable, browser-friendly event: <strong>socket → TCP → WebSocket → Socket.IO → your event.</strong> You know <em>why</em> the browser needed WebSockets (HTTP can’t push), how the upgrade works, why it rides TCP, and that “broadcast” is always a loop.</p>
+<p>So far this has all been <em>concepts</em>. Before you write WebSocket code, one prerequisite stands in the way: WebSocket servers are <strong>async</strong>, and the next chapter, <strong><a href="../socket/04_python_concurrency.html">Python Concurrency</a></strong>, builds that foundation — threads, processes, and the <code>async</code>/<code>await</code> event loop — which also explains <em>why</em> Admach runs as two separate processes. With that in hand, <strong><a href="../socket/05_websocket_programming.html">WebSocket Programming</a></strong> turns every idea here into real, runnable code: an echo server, a server that <em>pushes</em> without being asked, and a <code>python-socketio</code> server fanning one message out to many clients. Theory here; foundation next; hands-on after.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../socket/02_socket_basics.html" class="pagination-link" aria-label="Socket Basics — what's really happening when two programs talk">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../socket/04_python_concurrency.html" class="pagination-link" aria-label="Python Concurrency — threads, processes, and the async event loop">
+        <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Python Concurrency — threads, processes, and the async event loop</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Advanced Python Programming</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with Quarto</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

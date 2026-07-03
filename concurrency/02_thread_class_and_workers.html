@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>10&nbsp; The Thread class — creating and managing workers – Advanced Python Programming</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../concurrency/03_race_conditions.html" rel="next">
+<link href="../concurrency/01_what_is_a_thread.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-d5e79adbea592b198364091c1ec751c3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<meta name="mermaid-theme" content="default">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar docked quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../concurrency/01_what_is_a_thread.html">Concurrency — Threads in Depth</a></li><li class="breadcrumb-item"><a href="../concurrency/02_thread_class_and_workers.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Advanced Python Programming</a> 
+        <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Python Foundations</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundations/01_how_python_runs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking Fundamentals</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/01_networking_handson.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/02_socket_basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/03_websockets_and_socketio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/04_python_concurrency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Python Concurrency — threads, processes, and the async event loop</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/05_websocket_programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">WebSocket Programming — build it, run it, watch it push</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking in Admach</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/06_admach_sockets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Sockets in Admach — applying the basics to the real inspection system</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/07_admach_realtime_architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Admach Real-Time Architecture — what the system <em>should</em> look like</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Concurrency — Threads in Depth</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/01_what_is_a_thread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/02_thread_class_and_workers.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/03_race_conditions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/04_lock_and_rlock.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#the-whole-picture-a-thread-object-is-a-remote-control" id="toc-the-whole-picture-a-thread-object-is-a-remote-control" class="nav-link active" data-scroll-target="#the-whole-picture-a-thread-object-is-a-remote-control"><span class="header-section-number">10.1</span> The whole picture — a <code>Thread</code> object is a remote control</a></li>
+  <li><a href="#two-ways-to-build-a-worker" id="toc-two-ways-to-build-a-worker" class="nav-link" data-scroll-target="#two-ways-to-build-a-worker"><span class="header-section-number">10.2</span> 1. Two ways to build a worker</a></li>
+  <li><a href="#passing-data-in-args-and-kwargs" id="toc-passing-data-in-args-and-kwargs" class="nav-link" data-scroll-target="#passing-data-in-args-and-kwargs"><span class="header-section-number">10.3</span> 2. Passing data <em>in</em> — <code>args</code> and <code>kwargs</code></a></li>
+  <li><a href="#getting-data-out-threads-dont-return" id="toc-getting-data-out-threads-dont-return" class="nav-link" data-scroll-target="#getting-data-out-threads-dont-return"><span class="header-section-number">10.4</span> 3. Getting data <em>out</em> — threads don’t <code>return</code></a></li>
+  <li><a href="#the-lifecycle-methods-every-button-on-the-remote" id="toc-the-lifecycle-methods-every-button-on-the-remote" class="nav-link" data-scroll-target="#the-lifecycle-methods-every-button-on-the-remote"><span class="header-section-number">10.5</span> 4. The lifecycle methods — every button on the remote</a>
+  <ul class="collapse">
+  <li><a href="#start-vs-run-the-trap-that-silently-removes-your-concurrency" id="toc-start-vs-run-the-trap-that-silently-removes-your-concurrency" class="nav-link" data-scroll-target="#start-vs-run-the-trap-that-silently-removes-your-concurrency"><span class="header-section-number">10.5.1</span> <code>start()</code> vs <code>run()</code> — the trap that silently removes your concurrency</a></li>
+  <li><a href="#join-jointimeout-and-is_alive-waiting-and-supervising" id="toc-join-jointimeout-and-is_alive-waiting-and-supervising" class="nav-link" data-scroll-target="#join-jointimeout-and-is_alive-waiting-and-supervising"><span class="header-section-number">10.5.2</span> <code>join()</code>, <code>join(timeout)</code>, and <code>is_alive()</code> — waiting and supervising</a></li>
+  <li><a href="#identity-name-ident-native_id" id="toc-identity-name-ident-native_id" class="nav-link" data-scroll-target="#identity-name-ident-native_id"><span class="header-section-number">10.5.3</span> Identity — <code>name</code>, <code>ident</code>, <code>native_id</code></a></li>
+  </ul></li>
+  <li><a href="#daemon-threads-background-workers-that-die-with-the-program" id="toc-daemon-threads-background-workers-that-die-with-the-program" class="nav-link" data-scroll-target="#daemon-threads-background-workers-that-die-with-the-program"><span class="header-section-number">10.6</span> 5. Daemon threads — background workers that die with the program</a></li>
+  <li><a href="#the-running-example-the-producer" id="toc-the-running-example-the-producer" class="nav-link" data-scroll-target="#the-running-example-the-producer"><span class="header-section-number">10.7</span> 6. The running example — the producer</a></li>
+  <li><a href="#visualization-the-lifecycle-and-daemon-vs.-non-daemon-at-exit" id="toc-visualization-the-lifecycle-and-daemon-vs.-non-daemon-at-exit" class="nav-link" data-scroll-target="#visualization-the-lifecycle-and-daemon-vs.-non-daemon-at-exit"><span class="header-section-number">10.8</span> 7. Visualization — the lifecycle, and daemon vs.&nbsp;non-daemon at exit</a></li>
+  <li><a href="#qa-from-the-field" id="toc-qa-from-the-field" class="nav-link" data-scroll-target="#qa-from-the-field"><span class="header-section-number">10.9</span> Q&amp;A from the field</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises"><span class="header-section-number">10.10</span> Exercises</a>
+  <ul class="collapse">
+  <li><a href="#exercise-1-prove-run-doesnt-make-a-thread" id="toc-exercise-1-prove-run-doesnt-make-a-thread" class="nav-link" data-scroll-target="#exercise-1-prove-run-doesnt-make-a-thread"><span class="header-section-number">10.10.1</span> Exercise 1: Prove <code>run()</code> doesn’t make a thread</a></li>
+  <li><a href="#exercise-2-a-worker-that-returns-a-result-two-ways" id="toc-exercise-2-a-worker-that-returns-a-result-two-ways" class="nav-link" data-scroll-target="#exercise-2-a-worker-that-returns-a-result-two-ways"><span class="header-section-number">10.10.2</span> Exercise 2: A worker that returns a result, two ways</a></li>
+  <li><a href="#exercise-3-pipeline-a-producer-with-a-throughput-report" id="toc-exercise-3-pipeline-a-producer-with-a-throughput-report" class="nav-link" data-scroll-target="#exercise-3-pipeline-a-producer-with-a-throughput-report"><span class="header-section-number">10.10.3</span> Exercise 3 (Pipeline): a producer with a throughput report</a></li>
+  <li><a href="#exercise-4-make-a-hang-then-fix-it" id="toc-exercise-4-make-a-hang-then-fix-it" class="nav-link" data-scroll-target="#exercise-4-make-a-hang-then-fix-it"><span class="header-section-number">10.10.4</span> Exercise 4: Make a hang, then fix it</a></li>
+  </ul></li>
+  <li><a href="#where-this-fits" id="toc-where-this-fits" class="nav-link" data-scroll-target="#where-this-fits"><span class="header-section-number">10.11</span> Where this fits</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../concurrency/01_what_is_a_thread.html">Concurrency — Threads in Depth</a></li><li class="breadcrumb-item"><a href="../concurrency/02_thread_class_and_workers.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><em>“Okay, I believe a worker thread is real now — I saw it print its own name and id. But how do I actually <strong>control</strong> one? How do I pass it data, get a result back, wait for it, run a dozen of them, or set one running quietly in the background? And why does my program sometimes hang forever when it should just exit?”</em></p>
+</blockquote>
+<p><a href="../concurrency/01_what_is_a_thread.html">Chapter 1</a> answered <em>what a thread is</em>. This chapter is the hands-on follow-up: <strong>how you create, configure, and steer workers</strong> with Python’s <code>threading.Thread</code> class. By the end you’ll know every method on a <code>Thread</code>, the two ways to build one, the traps that bite everyone (calling <code>run()</code> instead of <code>start()</code>; programs that won’t exit), and you’ll have written the <strong>first thread of our running example — a data producer</strong> that every later chapter builds on.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>The running example for this whole part
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>From here on, one system carries every chapter — a classic <strong>producer/consumer data pipeline</strong>:</p>
+<blockquote class="blockquote">
+<p><strong>producer thread → a bounded queue → a pool of worker threads → results streamed over a socket → clients.</strong></p>
+</blockquote>
+<p>It’s a general shape that shows up everywhere: a log/event ingester, a web-scraping pipeline, a job-processing server, a sensor-data collector. We build it one thread and one primitive at a time, finishing with a runnable socket-streaming <strong>capstone</strong>. The cells that <em>execute here</em> use a tiny in-memory item source so the threading behaviour is real and reproducible; the socket/streaming pieces are shown as source you run in your own script. This chapter builds the <strong>producer</strong> — the thread at the head of the pipeline.</p>
+</div>
+</div>
+<section id="the-whole-picture-a-thread-object-is-a-remote-control" class="level2" data-number="10.1">
+<h2 data-number="10.1" class="anchored" data-anchor-id="the-whole-picture-a-thread-object-is-a-remote-control"><span class="header-section-number">10.1</span> The whole picture — a <code>Thread</code> object is a remote control</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart TB
+    MK["&lt;b&gt;Make it&lt;/b&gt;&lt;br/&gt;Thread(target=fn, args=…)&lt;br/&gt;— or subclass and override run()"]
+    MK --&gt; ST["&lt;b&gt;.start()&lt;/b&gt;&lt;br/&gt;spawns the OS thread,&lt;br/&gt;puts it in Ready, calls run()&lt;br/&gt;&lt;i&gt;(call ONCE)&lt;/i&gt;"]
+    ST --&gt; AL["&lt;b&gt;while it runs&lt;/b&gt;&lt;br/&gt;.is_alive() → True&lt;br/&gt;.name · .ident · .native_id"]
+    AL --&gt; JN["&lt;b&gt;.join()&lt;/b&gt;&lt;br/&gt;caller BLOCKS until it finishes&lt;br/&gt;.join(timeout) → wait at most N s"]
+    JN --&gt; DN["&lt;b&gt;finished&lt;/b&gt;&lt;br/&gt;.is_alive() → False&lt;br/&gt;read results off the object"]
+    AL -.-&gt;|"daemon=True"| BG["&lt;b&gt;background worker&lt;/b&gt;&lt;br/&gt;killed abruptly when&lt;br/&gt;main thread exits"]
+    classDef mk fill:#2196F3,color:#fff;
+    classDef act fill:#4CAF50,color:#fff;
+    classDef warn fill:#F44336,color:#fff;
+    class MK,ST mk;
+    class AL,JN,DN act;
+    class BG warn;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>The mental model: a <code>Thread</code> <strong>object</strong> is not the thread itself — it’s a <strong>remote control</strong> for one. You build the remote, press <code>.start()</code> to launch the actual worker, then use the other buttons (<code>.join()</code>, <code>.is_alive()</code>) to monitor and wait for it. Keep that separation in mind; it explains most of the surprises below.</p>
+</section>
+<section id="two-ways-to-build-a-worker" class="level2" data-number="10.2">
+<h2 data-number="10.2" class="anchored" data-anchor-id="two-ways-to-build-a-worker"><span class="header-section-number">10.2</span> 1. Two ways to build a worker</h2>
+<p>There are exactly two ways to give a thread something to do.</p>
+<p><strong>Way A — pass a target function (the common one).</strong> You hand <code>Thread</code> a function to call. This is what you’ll use 95% of the time.</p>
+<div id="1478d6ab" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> produce_one(item_id):</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    me <span class="op">=</span> threading.current_thread()</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  [</span><span class="sc">{</span>me<span class="sc">.</span>name<span class="sc">}</span><span class="ss">] produced item </span><span class="sc">{</span>item_id<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>worker <span class="op">=</span> threading.Thread(target<span class="op">=</span>produce_one, args<span class="op">=</span>(<span class="dv">0</span>,), name<span class="op">=</span><span class="st">"Producer"</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>worker.start()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>worker.join()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  [Producer] produced item 0</code></pre>
+</div>
+</div>
+<p><strong>Way B — subclass <code>Thread</code> and override <code>run()</code>.</strong> You make your own class, put the work in a <code>run()</code> method, and <code>start()</code> calls it. Use this when the worker needs to <strong>hold state</strong> (counters, buffers, a stop flag) — which our producer will.</p>
+<div id="e493b1a0" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GreetingThread(threading.Thread):</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, who):</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>(name<span class="op">=</span><span class="ss">f"Greeter-</span><span class="sc">{</span>who<span class="sc">}</span><span class="ss">"</span>)   <span class="co"># ALWAYS call super().__init__()</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.who <span class="op">=</span> who                            <span class="co"># state lives on the instance</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> run(<span class="va">self</span>):                                <span class="co"># start() will call this</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"  [</span><span class="sc">{</span><span class="va">self</span><span class="sc">.</span>name<span class="sc">}</span><span class="ss">] hello from </span><span class="sc">{</span><span class="va">self</span><span class="sc">.</span>who<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> GreetingThread(<span class="st">"Ada"</span>)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>t.start()</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>t.join()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  [Greeter-Ada] hello from Ada</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>The #1 subclassing bug: forgetting <code>super().__init__()</code>
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>If your <code>__init__</code> doesn’t call <code>super().__init__()</code>, the <code>Thread</code> machinery is never set up, and <code>.start()</code> raises <code>RuntimeError: thread.__init__() not called</code>. Always call it first. (And put your work in <code>run()</code> — never name your method <code>start</code>.)</p>
+</div>
+</div>
+<p><strong>Which to use?</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Use <strong>target function</strong> when…</th>
+<th>Use <strong>subclass</strong> when…</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>the work is a simple callable</td>
+<td>the worker carries <strong>state</strong> (counters, buffers, a stop flag)</td>
+</tr>
+<tr class="even">
+<td>you want the least ceremony</td>
+<td>you want named methods like <code>.stop()</code> on the worker</td>
+</tr>
+<tr class="odd">
+<td>(most cases)</td>
+<td>the worker <em>is</em> a long-lived component (our producer/worker threads)</td>
+</tr>
+</tbody>
+</table>
+<p>Our pipeline threads carry state and a stop switch, so the running example uses <strong>subclassing</strong>. For one-off jobs, reach for <code>target</code>.</p>
+</section>
+<section id="passing-data-in-args-and-kwargs" class="level2" data-number="10.3">
+<h2 data-number="10.3" class="anchored" data-anchor-id="passing-data-in-args-and-kwargs"><span class="header-section-number">10.3</span> 2. Passing data <em>in</em> — <code>args</code> and <code>kwargs</code></h2>
+<p>A thread’s function rarely takes zero arguments. You pass them when you build the <code>Thread</code>, <strong>not</strong> when you start it:</p>
+<div id="395ad596" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process(item_id, <span class="op">*</span>, mode):</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  processing item </span><span class="sc">{</span>item_id<span class="sc">}</span><span class="ss"> in '</span><span class="sc">{</span>mode<span class="sc">}</span><span class="ss">' mode"</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co"># positional args go in a TUPLE; keyword args go in a DICT</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> threading.Thread(target<span class="op">=</span>process, args<span class="op">=</span>(<span class="dv">7</span>,), kwargs<span class="op">=</span>{<span class="st">"mode"</span>: <span class="st">"edges"</span>})</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>t.start()</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>t.join()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  processing item 7 in 'edges' mode</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span><code>args</code> must be a tuple — the one-argument comma trap
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>args</code> is a tuple of positional arguments. For a <strong>single</strong> argument you still need the trailing comma: <code>args=(7,)</code>. Writing <code>args=(7)</code> passes the <em>integer</em> <code>7</code>, not a one-tuple — Python then tries to unpack <code>7</code> as the argument list and you get a confusing <code>TypeError</code>. <code>(7,)</code> is a tuple; <code>(7)</code> is just <code>7</code> in parentheses.</p>
+</div>
+</div>
+</section>
+<section id="getting-data-out-threads-dont-return" class="level2" data-number="10.4">
+<h2 data-number="10.4" class="anchored" data-anchor-id="getting-data-out-threads-dont-return"><span class="header-section-number">10.4</span> 3. Getting data <em>out</em> — threads don’t <code>return</code></h2>
+<p>Here’s a wall everyone hits. A thread’s target can <code>return</code> a value, but <strong>nobody receives it</strong> — <code>start()</code> doesn’t hand it back, and there’s no <code>worker.start()</code> result.</p>
+<div id="934bdde2" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> compute():</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">42</span>                <span class="co"># this return value goes NOWHERE the caller can see</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> threading.Thread(target<span class="op">=</span>compute)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>t.start()</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> t.join()            <span class="co"># join() ALWAYS returns None — not 42</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"what join() gave us: </span><span class="sc">{</span>result<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>what join() gave us: None</code></pre>
+</div>
+</div>
+<p>So how <em>do</em> you get a result out? Three ways, in increasing sophistication:</p>
+<ol type="1">
+<li><strong>Store it on the thread object</strong> (clean with a subclass): the worker writes to <code>self.something</code>, and after <code>join()</code> you read it. Safe because <code>join()</code> guarantees the worker has <em>finished</em> before you read (a “happens-before” relationship — no race).</li>
+<li><strong>A shared container</strong> (a list/dict the worker appends to) — works, but if <em>multiple</em> threads write to it you’ve created a race condition (Chapter 3) and need a lock (Chapter 4).</li>
+<li><strong>A <code>queue.Queue</code> or a <code>Future</code></strong> — the real tools, coming in Chapter 7.</li>
+</ol>
+<p>Here’s pattern 1, which our producer uses:</p>
+<div id="a0beca2a" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SumThread(threading.Thread):</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, n):</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.n <span class="op">=</span> n</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.result <span class="op">=</span> <span class="va">None</span>              <span class="co"># a slot for the answer</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> run(<span class="va">self</span>):</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.result <span class="op">=</span> <span class="bu">sum</span>(<span class="bu">range</span>(<span class="va">self</span>.n))   <span class="co"># write the result onto myself</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> SumThread(<span class="dv">1000</span>)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>t.start()</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>t.join()                                <span class="co"># wait until run() has finished...</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"result read off the thread: </span><span class="sc">{</span>t<span class="sc">.</span>result<span class="sc">}</span><span class="ss">"</span>)   <span class="co"># ...THEN read it safely</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>result read off the thread: 499500</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Why is reading <code>t.result</code> after <code>join()</code> safe, with no lock?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Because <code>join()</code> creates a <strong>happens-before</strong> ordering: everything the worker did in <code>run()</code> is guaranteed complete and visible <em>before</em> <code>join()</code> returns. You’re not reading <code>t.result</code> <em>while</em> the thread writes it — you’re reading it strictly <em>after</em> the thread is dead. A race needs two threads touching the same data <em>concurrently</em>; here the access is sequential (worker writes, then joins, then main reads). No overlap → no race → no lock needed. The moment you read shared data <em>while</em> a thread is still running, that reasoning collapses — which is exactly the next chapter.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="the-lifecycle-methods-every-button-on-the-remote" class="level2" data-number="10.5">
+<h2 data-number="10.5" class="anchored" data-anchor-id="the-lifecycle-methods-every-button-on-the-remote"><span class="header-section-number">10.5</span> 4. The lifecycle methods — every button on the remote</h2>
+<p>Now the full control surface. We’ll provoke each one.</p>
+<section id="start-vs-run-the-trap-that-silently-removes-your-concurrency" class="level3" data-number="10.5.1">
+<h3 data-number="10.5.1" class="anchored" data-anchor-id="start-vs-run-the-trap-that-silently-removes-your-concurrency"><span class="header-section-number">10.5.1</span> <code>start()</code> vs <code>run()</code> — the trap that silently removes your concurrency</h3>
+<p>This is the most important distinction in the whole chapter.</p>
+<ul>
+<li><strong><code>start()</code></strong> spawns a <em>new</em> OS thread and arranges for <code>run()</code> to execute <em>there</em>.</li>
+<li><strong><code>run()</code></strong> is just a normal method. Calling it yourself runs the code in the <strong>current</strong> thread — <strong>no new thread is created at all.</strong></li>
+</ul>
+<p>Calling <code>run()</code> instead of <code>start()</code> doesn’t error. Your program works — it’s just secretly <strong>single-threaded</strong>. Watch:</p>
+<div id="b469d0d6" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> show_where_i_run(tag):</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  </span><span class="sc">{</span>tag<span class="sc">}</span><span class="ss">: running in '</span><span class="sc">{</span>threading<span class="sc">.</span>current_thread()<span class="sc">.</span>name<span class="sc">}</span><span class="ss">'"</span>)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"with .start()  →"</span>, end<span class="op">=</span><span class="st">" "</span>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>t1 <span class="op">=</span> threading.Thread(target<span class="op">=</span>show_where_i_run, args<span class="op">=</span>(<span class="st">"start"</span>,), name<span class="op">=</span><span class="st">"Worker-A"</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>t1.start()<span class="op">;</span> t1.join()      <span class="co"># prints 'Worker-A' — a real new thread</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"with .run()    →"</span>, end<span class="op">=</span><span class="st">" "</span>)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>t2 <span class="op">=</span> threading.Thread(target<span class="op">=</span>show_where_i_run, args<span class="op">=</span>(<span class="st">"run"</span>,), name<span class="op">=</span><span class="st">"Worker-B"</span>)</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>t2.run()                   <span class="co"># prints 'MainThread' — NO new thread; ran right here!</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>with .start()  →   start: running in 'Worker-A'
+with .run()    →   run: running in 'MainThread'</code></pre>
+</div>
+</div>
+<p>The <code>.run()</code> line printed <code>MainThread</code>, not <code>Worker-B</code>: the work happened on the main thread. If your “threaded” code mysteriously isn’t faster and everything runs in <code>MainThread</code>, this is almost always why. <strong>Always <code>start()</code>.</strong></p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span><code>start()</code> works exactly once
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Calling <code>.start()</code> a second time on the same <code>Thread</code> object raises <code>RuntimeError: threads can only be started once</code>. A <code>Thread</code> object is single-use — to run the work again, build a new <code>Thread</code>. (This is why thread <em>pools</em> exist: to reuse worker threads without rebuilding them — Chapter 7.)</p>
+</div>
+</div>
+</section>
+<section id="join-jointimeout-and-is_alive-waiting-and-supervising" class="level3" data-number="10.5.2">
+<h3 data-number="10.5.2" class="anchored" data-anchor-id="join-jointimeout-and-is_alive-waiting-and-supervising"><span class="header-section-number">10.5.2</span> <code>join()</code>, <code>join(timeout)</code>, and <code>is_alive()</code> — waiting and supervising</h3>
+<p><code>join()</code> blocks the <em>calling</em> thread until the target finishes. With a <code>timeout</code>, it waits <strong>at most</strong> that long, then returns whether or not the thread is done — so you check <code>is_alive()</code> to find out which happened.</p>
+<div id="6c18943a" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> slow_job():</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    time.sleep(<span class="fl">0.5</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> threading.Thread(target<span class="op">=</span>slow_job)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>t.start()</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>t.join(timeout<span class="op">=</span><span class="fl">0.1</span>)                 <span class="co"># wait up to 0.1s — NOT enough</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"after short join: alive? </span><span class="sc">{</span>t<span class="sc">.</span>is_alive()<span class="sc">}</span><span class="ss">"</span>)   <span class="co"># True — still going</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>t.join()                            <span class="co"># now wait as long as it takes</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"after full join:  alive? </span><span class="sc">{</span>t<span class="sc">.</span>is_alive()<span class="sc">}</span><span class="ss">"</span>)   <span class="co"># False — finished</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>after short join: alive? True
+after full join:  alive? False</code></pre>
+</div>
+</div>
+<p><code>join(timeout)</code> is how you supervise a worker without blocking forever — “give it 5 seconds to shut down, then move on.” We’ll use exactly this for graceful shutdown later.</p>
+</section>
+<section id="identity-name-ident-native_id" class="level3" data-number="10.5.3">
+<h3 data-number="10.5.3" class="anchored" data-anchor-id="identity-name-ident-native_id"><span class="header-section-number">10.5.3</span> Identity — <code>name</code>, <code>ident</code>, <code>native_id</code></h3>
+<p>Recap from Chapter 1, now as configuration: set <code>name</code> when you build the thread (it’s for <em>your</em> logs/debugging — it has no effect on behaviour). <code>ident</code> is Python’s unique id while the thread is alive; <code>native_id</code> is the kernel’s TID (what <code>top -H</code> shows).</p>
+<div id="5c86f101" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> threading.Thread(target<span class="op">=</span><span class="kw">lambda</span>: <span class="va">None</span>, name<span class="op">=</span><span class="st">"Inspector"</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>t.start()</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"name=</span><span class="sc">{</span>t<span class="sc">.</span>name<span class="sc">}</span><span class="ss">  ident=</span><span class="sc">{</span>t<span class="sc">.</span>ident<span class="sc">}</span><span class="ss">  native_id=</span><span class="sc">{</span>t<span class="sc">.</span>native_id<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>t.join()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>name=Inspector  ident=133227452810944  native_id=541753</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="daemon-threads-background-workers-that-die-with-the-program" class="level2" data-number="10.6">
+<h2 data-number="10.6" class="anchored" data-anchor-id="daemon-threads-background-workers-that-die-with-the-program"><span class="header-section-number">10.6</span> 5. Daemon threads — background workers that die with the program</h2>
+<p>By default a thread is <strong>non-daemon</strong>: Python will <strong>not exit</strong> until it finishes. That’s why your script sometimes seems to “hang” at the end — a non-daemon thread is still running, and the interpreter politely waits for it.</p>
+<p>A <strong>daemon</strong> thread is the opposite: it’s a background helper, and when the <strong>main thread exits, all daemon threads are killed instantly</strong> — mid-line, no cleanup, no <code>finally</code> blocks guaranteed. You set it <em>before</em> <code>start()</code>.</p>
+<div id="098b54e9" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> background_heartbeat():</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># a daemon: a tidy loop, but it will be cut off when main exits</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">40</span>):</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>        time.sleep(<span class="fl">0.05</span>)</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>beat <span class="op">=</span> threading.Thread(target<span class="op">=</span>background_heartbeat, daemon<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>beat.start()</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"is it a daemon? </span><span class="sc">{</span>beat<span class="sc">.</span>daemon<span class="sc">}</span><span class="ss">   alive? </span><span class="sc">{</span>beat<span class="sc">.</span>is_alive()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>time.sleep(<span class="fl">0.12</span>)            <span class="co"># main does a little work...</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"main is about to exit — the daemon will be killed, not joined"</span>)</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a><span class="co"># (no join) — when this cell's program ends, `beat` is terminated abruptly</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>is it a daemon? True   alive? True
+main is about to exit — the daemon will be killed, not joined</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>The daemon trade-off — convenience vs.&nbsp;cleanup
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Daemon (<code>daemon=True</code>):</strong> the process can exit even if this thread is still looping. Great for <em>fire-and-forget</em> background helpers (a metrics poller, a heartbeat). <strong>Danger:</strong> it’s killed <em>abruptly</em> — if it was writing a file or holding a resource, that work is interrupted with no chance to clean up.</li>
+<li><strong>Non-daemon (default):</strong> the process waits for it. Safe for work that <em>must</em> finish, but a non-daemon thread stuck in an infinite loop will <strong>hang your program on exit</strong> forever.</li>
+</ul>
+<p>The professional pattern is <em>neither extreme</em>: a non-daemon (or daemon) worker with an explicit <strong>stop signal</strong> (an <code>Event</code>) and a bounded <code>join(timeout)</code>, so it shuts down <em>cleanly and promptly</em>. We build that in Chapter 6; for now, just know: <strong>“my program won’t exit” = a non-daemon thread still running</strong>, and <strong>“my background work got cut off” = a daemon killed at exit.</strong></p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>You can’t change <code>daemon</code> after <code>start()</code>
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Setting <code>t.daemon = True</code> after the thread is started raises <code>RuntimeError: cannot set daemon status of active thread</code>. Decide before you launch it (pass <code>daemon=</code> to the constructor, or set it before <code>.start()</code>).</p>
+</div>
+</div>
+</section>
+<section id="the-running-example-the-producer" class="level2" data-number="10.7">
+<h2 data-number="10.7" class="anchored" data-anchor-id="the-running-example-the-producer"><span class="header-section-number">10.7</span> 6. The running example — the producer</h2>
+<p>Now we assemble what we’ve learned into the head of the pipeline: a <strong>producer thread</strong> that generates work items and counts them, with a clean stop switch. It’s a <code>Thread</code> subclass because it carries state (<code>items_produced</code>, the latest item) and a stop flag.</p>
+<p>A real producer usually pulls from a <strong>blocking source</strong> — reading lines off a network socket, pulling rows from a database, waiting on a sensor or a message broker. Those reads <em>block</em>, which is exactly why the producer lives in its own thread: while it sits in <em>Blocked</em> waiting for the next item, the rest of the program stays responsive. Here’s the shape, with the blocking source shown as a placeholder you’d swap for your real one:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># producer.py  — sketch you adapt to your real source</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ProducerThread(threading.Thread):</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Pulls items from some (blocking) source until asked to stop."""</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, source):</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>(name<span class="op">=</span><span class="st">"Producer"</span>, daemon<span class="op">=</span><span class="va">True</span>)   <span class="co"># background producer</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.source <span class="op">=</span> source            <span class="co"># e.g. a socket, a DB cursor, a broker client</span></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.items_produced <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.latest_item <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>        <span class="co"># </span><span class="al">NOTE</span><span class="co">: don't name this `_stop` — threading.Thread already has an internal</span></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>        <span class="co"># `_stop()` method, and shadowing it with a bool breaks the thread. (We</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>        <span class="co"># upgrade this plain flag to a threading.Event in Chapter 6.)</span></span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._stop_requested <span class="op">=</span> <span class="va">False</span></span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> run(<span class="va">self</span>):</span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> item <span class="kw">in</span> <span class="va">self</span>.source:        <span class="co"># iterating a real source BLOCKS between items</span></span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="va">self</span>._stop_requested:</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>                <span class="cf">break</span></span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>            <span class="va">self</span>.items_produced <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>            <span class="va">self</span>.latest_item <span class="op">=</span> item     <span class="co"># newest item, for others to read</span></span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> stop(<span class="va">self</span>):</span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._stop_requested <span class="op">=</span> <span class="va">True</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>To <strong>run and reason about it here in the book</strong>, we plug in an in-memory source that yields items with a small delay (standing in for the blocking wait). The threading structure is <em>identical</em>; only the source changes:</p>
+<div id="bce349a1" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ProducerThread(threading.Thread):</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Generates `n` work items, pausing between each to mimic a blocking source."""</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, n, interval<span class="op">=</span><span class="fl">0.005</span>):</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>(name<span class="op">=</span><span class="st">"Producer"</span>, daemon<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.n <span class="op">=</span> n</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.interval <span class="op">=</span> interval</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.items_produced <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.latest_item <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._stop_requested <span class="op">=</span> <span class="va">False</span>     <span class="co"># not `_stop` — see note in the source above</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> run(<span class="va">self</span>):</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="va">self</span>.n):</span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="va">self</span>._stop_requested:</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>                <span class="cf">break</span></span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a>            time.sleep(<span class="va">self</span>.interval)        <span class="co"># pretend the next item takes time to arrive</span></span>
+<span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a>            item <span class="op">=</span> {<span class="st">"id"</span>: i, <span class="st">"payload"</span>: i <span class="op">*</span> i}   <span class="co"># a work item is just a small dict here</span></span>
+<span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a>            <span class="va">self</span>.items_produced <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb20-22"><a href="#cb20-22" aria-hidden="true" tabindex="-1"></a>            <span class="va">self</span>.latest_item <span class="op">=</span> item</span>
+<span id="cb20-23"><a href="#cb20-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-24"><a href="#cb20-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> stop(<span class="va">self</span>):</span>
+<span id="cb20-25"><a href="#cb20-25" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._stop_requested <span class="op">=</span> <span class="va">True</span></span>
+<span id="cb20-26"><a href="#cb20-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-27"><a href="#cb20-27" aria-hidden="true" tabindex="-1"></a>producer <span class="op">=</span> ProducerThread(n<span class="op">=</span><span class="dv">1000</span>, interval<span class="op">=</span><span class="fl">0.005</span>)</span>
+<span id="cb20-28"><a href="#cb20-28" aria-hidden="true" tabindex="-1"></a>producer.start()             <span class="co"># producer runs in the background</span></span>
+<span id="cb20-29"><a href="#cb20-29" aria-hidden="true" tabindex="-1"></a>time.sleep(<span class="fl">0.25</span>)             <span class="co"># let it produce for a quarter second</span></span>
+<span id="cb20-30"><a href="#cb20-30" aria-hidden="true" tabindex="-1"></a>producer.stop()              <span class="co"># flip the stop flag</span></span>
+<span id="cb20-31"><a href="#cb20-31" aria-hidden="true" tabindex="-1"></a>producer.join(timeout<span class="op">=</span><span class="fl">1.0</span>)   <span class="co"># wait (briefly) for run() to notice and exit</span></span>
+<span id="cb20-32"><a href="#cb20-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-33"><a href="#cb20-33" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"produced ~</span><span class="sc">{</span>producer<span class="sc">.</span>items_produced<span class="sc">}</span><span class="ss"> items in 0.25s "</span></span>
+<span id="cb20-34"><a href="#cb20-34" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"(expected ≈ </span><span class="sc">{</span><span class="bu">int</span>(<span class="fl">0.25</span> <span class="op">/</span> <span class="fl">0.005</span>)<span class="sc">}</span><span class="ss">)"</span>)</span>
+<span id="cb20-35"><a href="#cb20-35" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"latest item: </span><span class="sc">{</span>producer<span class="sc">.</span>latest_item<span class="sc">}</span><span class="ss">  alive? </span><span class="sc">{</span>producer<span class="sc">.</span>is_alive()<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>produced ~50 items in 0.25s (expected ≈ 50)
+latest item: {'id': 49, 'payload': 2401}  alive? False</code></pre>
+</div>
+</div>
+<p>We started a background worker, let it produce, signalled it to stop, joined it with a timeout, and then safely read its results off the object (the §3 pattern). That’s the entire Chapter-2 toolkit in one place — and the producer the rest of the pipeline will consume from.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: The stop flag is a plain <code>self._stop_requested = True</code> — isn’t that a race condition?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>A fair worry, and the honest answer is: <em>for a single boolean flag set by one thread and read by another, in CPython, this particular case is safe enough</em> — assigning and reading a bool is atomic under the GIL (Chapter 3 makes “what’s atomic” precise). But it’s <strong>fragile</strong>: it relies on GIL specifics, gives no way to <em>wait</em> for the stop (the reader has to poll), and doesn’t generalize. The robust, portable tool is <code>threading.Event</code> — same idea, but explicit, waitable, and correct without leaning on GIL trivia. We deliberately use the plain flag now and <strong>upgrade it to an <code>Event</code> in Chapter 6</strong>, so you see <em>why</em> the better tool exists before adopting it.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="visualization-the-lifecycle-and-daemon-vs.-non-daemon-at-exit" class="level2" data-number="10.8">
+<h2 data-number="10.8" class="anchored" data-anchor-id="visualization-the-lifecycle-and-daemon-vs.-non-daemon-at-exit"><span class="header-section-number">10.8</span> 7. Visualization — the lifecycle, and daemon vs.&nbsp;non-daemon at exit</h2>
+<p>The clearest picture of this chapter is <em>when each method takes effect</em> along a worker’s life, and how a <strong>daemon</strong> vs <strong>non-daemon</strong> thread changes when the program can exit.</p>
+<div id="cdc361ba" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>COLORS <span class="op">=</span> {<span class="st">"main"</span>: <span class="st">"#2196F3"</span>, <span class="st">"worker"</span>: <span class="st">"#4CAF50"</span>, <span class="st">"daemon"</span>: <span class="st">"#FF9800"</span>,</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>          <span class="st">"killed"</span>: <span class="st">"#F44336"</span>}</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>fig, (ax_top, ax_bot) <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">4.2</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co"># --- non-daemon: program waits for the worker ---</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>ax_top.broken_barh([(<span class="dv">0</span>, <span class="dv">3</span>)], (<span class="fl">1.6</span>, <span class="fl">0.6</span>), facecolors<span class="op">=</span>COLORS[<span class="st">"main"</span>])      <span class="co"># main runs</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>ax_top.broken_barh([(<span class="dv">1</span>, <span class="dv">5</span>)], (<span class="fl">0.6</span>, <span class="fl">0.6</span>), facecolors<span class="op">=</span>COLORS[<span class="st">"worker"</span>])    <span class="co"># worker runs</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>ax_top.axvline(<span class="dv">6</span>, color<span class="op">=</span>COLORS[<span class="st">"killed"</span>], ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">2</span>)                 <span class="co"># exit</span></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>ax_top.text(<span class="fl">3.05</span>, <span class="fl">1.7</span>, <span class="st">"main reaches end of code"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>ax_top.text(<span class="fl">1.05</span>, <span class="fl">0.7</span>, <span class="st">"non-daemon worker (program waits → join)"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>ax_top.text(<span class="fl">6.1</span>, <span class="fl">1.2</span>, <span class="st">"program</span><span class="ch">\n</span><span class="st">exits"</span>, color<span class="op">=</span>COLORS[<span class="st">"killed"</span>], fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>ax_top.set_yticks([<span class="fl">0.9</span>, <span class="fl">1.9</span>])<span class="op">;</span> ax_top.set_yticklabels([<span class="st">"worker"</span>, <span class="st">"main"</span>])</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>ax_top.set_title(<span class="st">"Non-daemon: the program cannot exit until the worker finishes"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a><span class="co"># --- daemon: program exits and kills the worker ---</span></span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>ax_bot.broken_barh([(<span class="dv">0</span>, <span class="dv">3</span>)], (<span class="fl">1.6</span>, <span class="fl">0.6</span>), facecolors<span class="op">=</span>COLORS[<span class="st">"main"</span>])      <span class="co"># main runs</span></span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a>ax_bot.broken_barh([(<span class="dv">1</span>, <span class="dv">2</span>)], (<span class="fl">0.6</span>, <span class="fl">0.6</span>), facecolors<span class="op">=</span>COLORS[<span class="st">"daemon"</span>])    <span class="co"># daemon runs...</span></span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a>ax_bot.broken_barh([(<span class="dv">3</span>, <span class="dv">3</span>)], (<span class="fl">0.6</span>, <span class="fl">0.6</span>), facecolors<span class="op">=</span>COLORS[<span class="st">"killed"</span>], alpha<span class="op">=</span><span class="fl">0.4</span>)  <span class="co"># ...killed</span></span>
+<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a>ax_bot.axvline(<span class="dv">3</span>, color<span class="op">=</span>COLORS[<span class="st">"killed"</span>], ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a>ax_bot.text(<span class="fl">3.05</span>, <span class="fl">1.7</span>, <span class="st">"main exits"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb22-24"><a href="#cb22-24" aria-hidden="true" tabindex="-1"></a>ax_bot.text(<span class="fl">1.05</span>, <span class="fl">0.7</span>, <span class="st">"daemon (killed mid-work →)"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb22-25"><a href="#cb22-25" aria-hidden="true" tabindex="-1"></a>ax_bot.text(<span class="fl">3.1</span>, <span class="fl">1.2</span>, <span class="st">"program</span><span class="ch">\n</span><span class="st">exits</span><span class="ch">\n</span><span class="st">(daemon cut off)"</span>, color<span class="op">=</span>COLORS[<span class="st">"killed"</span>], fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb22-26"><a href="#cb22-26" aria-hidden="true" tabindex="-1"></a>ax_bot.set_yticks([<span class="fl">0.9</span>, <span class="fl">1.9</span>])<span class="op">;</span> ax_bot.set_yticklabels([<span class="st">"daemon"</span>, <span class="st">"main"</span>])</span>
+<span id="cb22-27"><a href="#cb22-27" aria-hidden="true" tabindex="-1"></a>ax_bot.set_title(<span class="st">"Daemon: main exits on its own; the daemon is killed where it stands"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb22-28"><a href="#cb22-28" aria-hidden="true" tabindex="-1"></a>ax_bot.set_xlabel(<span class="st">"time →"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb22-29"><a href="#cb22-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-30"><a href="#cb22-30" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax <span class="kw">in</span> (ax_top, ax_bot):</span>
+<span id="cb22-31"><a href="#cb22-31" aria-hidden="true" tabindex="-1"></a>    ax.set_xlim(<span class="dv">0</span>, <span class="dv">8</span>)<span class="op">;</span> ax.grid(<span class="va">True</span>, axis<span class="op">=</span><span class="st">"x"</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb22-32"><a href="#cb22-32" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb22-33"><a href="#cb22-33" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="02_thread_class_and_workers_files/figure-html/cell-12-output-1.png" width="854" height="393" class="figure-img"></p>
+<figcaption>Top: a non-daemon worker — main reaches the end but the program cannot exit until the worker finishes and is joined. Bottom: a daemon worker — main exits on its own schedule and the daemon is killed mid-work. The dashed red line is ‘program exits here’.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The top row is why a forgotten non-daemon thread <em>hangs</em> your program; the bottom is why a daemon’s work can be <em>cut off</em>. The fix for both — a stop signal plus a bounded join — is Chapter 6.</p>
+</section>
+<section id="qa-from-the-field" class="level2" data-number="10.9">
+<h2 data-number="10.9" class="anchored" data-anchor-id="qa-from-the-field"><span class="header-section-number">10.9</span> Q&amp;A from the field</h2>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: How many threads can I create? Is there a limit?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Practically, yes. Each thread gets its <strong>own stack</strong> (Chapter 1), typically allocated around <strong>8 MB</strong> of virtual address space on Linux by default — so thousands of threads cost real memory, and the OS imposes limits (<code>ulimit -u</code>). More importantly, past a point <strong>more threads make things slower</strong>, not faster: the scheduler spends its time context-switching instead of doing work (oversubscription). Rule of thumb: for I/O-bound work, tens to low hundreds of threads is fine; if you’re reaching for thousands, you want <strong>async</strong> (one thread, many awaited waits) instead. For CPU-bound work, more threads than cores never helps (and the GIL caps it at one anyway). Chapter 11 measures exactly where the payoff stops.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: My script prints everything but then just hangs and never returns to the prompt — why?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Almost certainly a <strong>non-daemon thread still running</strong>. Python waits for every non-daemon thread before exiting, so if you started a worker with an infinite loop (a server, a poll loop) and never gave it a way to stop, the interpreter waits for it <em>forever</em>. Three fixes, best last: (1) make it <code>daemon=True</code> if its work is truly disposable; (2) give it a stop flag/<code>Event</code> and <code>join()</code> it before the end (Chapter 6); (3) check <code>threading.enumerate()</code> at the end of your program to see <em>which</em> thread is keeping you alive. The hang is not a crash — it’s Python being faithful to “non-daemon threads must finish.”</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: Should I subclass <code>Thread</code> or pass a <code>target</code>? I see both everywhere.
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-11" class="callout-11-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Default to <strong><code>target</code></strong> — less code, and it keeps the <em>work</em> separate from the <em>threading</em>. Reach for a <strong>subclass</strong> only when the worker genuinely needs to be an <em>object</em>: it holds state across its lifetime (counters, buffers), exposes methods (<code>.stop()</code>, <code>.latest_item</code>), or <em>is</em> a long-lived component of your system. Our producer and worker threads qualify on all three counts, which is why the running example subclasses. A good test: if you find yourself passing the same several variables through <code>args</code> and threading mutable containers in to collect results, that state wants to live on a subclass instead.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercises" class="level2" data-number="10.10">
+<h2 data-number="10.10" class="anchored" data-anchor-id="exercises"><span class="header-section-number">10.10</span> Exercises</h2>
+<section id="exercise-1-prove-run-doesnt-make-a-thread" class="level3" data-number="10.10.1">
+<h3 data-number="10.10.1" class="anchored" data-anchor-id="exercise-1-prove-run-doesnt-make-a-thread"><span class="header-section-number">10.10.1</span> Exercise 1: Prove <code>run()</code> doesn’t make a thread</h3>
+<p><strong>Task.</strong> Write a function that prints <code>threading.current_thread().name</code>. Call it three ways: (a) directly as <code>fn()</code>, (b) via a <code>Thread</code> with <code>.run()</code>, (c) via a <code>Thread</code> with <code>.start()</code>. Predict which print <code>MainThread</code> before running.</p>
+<p><strong>Expected output.</strong> (a) and (b) print <code>MainThread</code>; only (c) prints the worker’s name.</p>
+<div id="b435a7a2" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-2-a-worker-that-returns-a-result-two-ways" class="level3" data-number="10.10.2">
+<h3 data-number="10.10.2" class="anchored" data-anchor-id="exercise-2-a-worker-that-returns-a-result-two-ways"><span class="header-section-number">10.10.2</span> Exercise 2: A worker that returns a result, two ways</h3>
+<p><strong>Task.</strong> Compute <code>sum(range(1_000_000))</code> in a worker thread and get the answer back in the main thread, <strong>(a)</strong> by subclassing and storing it on <code>self</code>, and <strong>(b)</strong> by passing in a one-element list the worker writes to. Confirm both give the same number.</p>
+<p><strong>Hint.</strong> Read the result only <em>after</em> <code>join()</code> — that’s what makes it safe without a lock.</p>
+<div id="2f3ab9ad" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-3-pipeline-a-producer-with-a-throughput-report" class="level3" data-number="10.10.3">
+<h3 data-number="10.10.3" class="anchored" data-anchor-id="exercise-3-pipeline-a-producer-with-a-throughput-report"><span class="header-section-number">10.10.3</span> Exercise 3 (Pipeline): a producer with a throughput report</h3>
+<p><strong>Task.</strong> Extend <code>ProducerThread</code> so that after you <code>stop()</code> and <code>join()</code> it, you can ask it for the <strong>actual average throughput</strong> it achieved (<code>items_produced / elapsed_seconds</code>, i.e.&nbsp;items per second). Time it with <code>time.perf_counter()</code> (Chapter 1’s monotonic clock). Run it for 0.3 s and print the measured rate.</p>
+<p><strong>Hint.</strong> Record a start timestamp in <code>run()</code> and an end timestamp when the loop exits; expose <code>throughput()</code> as a method read after join.</p>
+<div id="186a8a39" class="cell" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Expected: a measured items/sec rate close to the target you set.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-4-make-a-hang-then-fix-it" class="level3" data-number="10.10.4">
+<h3 data-number="10.10.4" class="anchored" data-anchor-id="exercise-4-make-a-hang-then-fix-it"><span class="header-section-number">10.10.4</span> Exercise 4: Make a hang, then fix it</h3>
+<p><strong>Task.</strong> Write a worker with <code>while True: time.sleep(0.1)</code> and start it <strong>non-daemon</strong>. Observe (or reason about) why the program would hang at exit. Then fix it two ways: once by making it a daemon, once by adding a stop flag and <code>join(timeout=1)</code>.</p>
+<div id="987f8f13" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="co"># (Run the hang version in your own terminal, not here — it won't terminate.)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="where-this-fits" class="level2" data-number="10.11">
+<h2 data-number="10.11" class="anchored" data-anchor-id="where-this-fits"><span class="header-section-number">10.11</span> Where this fits</h2>
+<p>You can now create workers (target or subclass), feed them data (<code>args</code>/<code>kwargs</code>), retrieve results (off the object, after <code>join()</code>), supervise them (<code>join(timeout)</code>, <code>is_alive()</code>), and choose between foreground and background (<code>daemon</code>) — and you’ve built the pipeline’s <strong>producer</strong>.</p>
+<p>But notice what we carefully <em>avoided</em>: every example so far had threads touch only their <strong>own</strong> data, or had the main thread read a worker’s data strictly <strong>after</strong> <code>join()</code>. The moment two running threads write the <strong>same</strong> object at the <strong>same</strong> time — say, a shared <code>items_processed</code> counter updated by two workers — the convenient shared heap from Chapter 1 turns dangerous.</p>
+<p>That collision is the <strong>race condition</strong>, and <a href="../concurrency/03_race_conditions.html">Chapter 3</a> provokes one on purpose: we’ll watch a counter end up <em>wrong</em>, figure out exactly which machine-level steps interleaved to corrupt it, and pin down the surprising rules of <strong>what is and isn’t atomic in Python</strong>. That’s the problem every lock in the following chapters exists to solve.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../concurrency/01_what_is_a_thread.html" class="pagination-link" aria-label="What is a thread?">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../concurrency/03_race_conditions.html" class="pagination-link" aria-label="The race condition — when sharing goes wrong">
+        <span class="nav-page-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Advanced Python Programming</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with Quarto</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

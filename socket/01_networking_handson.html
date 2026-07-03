@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>2&nbsp; Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example – Advanced Python Programming</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../socket/02_socket_basics.html" rel="next">
+<link href="../foundations/01_how_python_runs.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-d5e79adbea592b198364091c1ec751c3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<meta name="mermaid-theme" content="default">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar docked quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../socket/01_networking_handson.html">Networking Fundamentals</a></li><li class="breadcrumb-item"><a href="../socket/01_networking_handson.html"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Advanced Python Programming</a> 
+        <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Python Foundations</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundations/01_how_python_runs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Networking Fundamentals</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/01_networking_handson.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/02_socket_basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/03_websockets_and_socketio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/04_python_concurrency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Python Concurrency — threads, processes, and the async event loop</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/05_websocket_programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">WebSocket Programming — build it, run it, watch it push</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking in Admach</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/06_admach_sockets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Sockets in Admach — applying the basics to the real inspection system</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/07_admach_realtime_architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Admach Real-Time Architecture — what the system <em>should</em> look like</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Concurrency — Threads in Depth</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/01_what_is_a_thread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/02_thread_class_and_workers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/03_race_conditions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/04_lock_and_rlock.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#part-1-the-journey-i-typed-a-url-and-pressed-enter" id="toc-part-1-the-journey-i-typed-a-url-and-pressed-enter" class="nav-link active" data-scroll-target="#part-1-the-journey-i-typed-a-url-and-pressed-enter"><span class="header-section-number">2.1</span> Part 1 — The journey: “I typed a URL and pressed Enter”</a>
+  <ul class="collapse">
+  <li><a href="#stop-1-your-machine-has-an-address-the-private-ip" id="toc-stop-1-your-machine-has-an-address-the-private-ip" class="nav-link" data-scroll-target="#stop-1-your-machine-has-an-address-the-private-ip"><span class="header-section-number">2.1.1</span> Stop 1 — Your machine has an address: the <strong>private IP</strong></a></li>
+  <li><a href="#stop-2-turning-a-name-into-a-number-dns" id="toc-stop-2-turning-a-name-into-a-number-dns" class="nav-link" data-scroll-target="#stop-2-turning-a-name-into-a-number-dns"><span class="header-section-number">2.1.2</span> Stop 2 — Turning a name into a number: <strong>DNS</strong></a></li>
+  <li><a href="#stop-3-leaving-the-building-the-gateway-subnet-mask-and-nat" id="toc-stop-3-leaving-the-building-the-gateway-subnet-mask-and-nat" class="nav-link" data-scroll-target="#stop-3-leaving-the-building-the-gateway-subnet-mask-and-nat"><span class="header-section-number">2.1.3</span> Stop 3 — Leaving the building: the <strong>gateway</strong>, <strong>subnet mask</strong>, and <strong>NAT</strong></a></li>
+  <li><a href="#stop-4-the-local-hop-needs-a-hardware-address-the-mac" id="toc-stop-4-the-local-hop-needs-a-hardware-address-the-mac" class="nav-link" data-scroll-target="#stop-4-the-local-hop-needs-a-hardware-address-the-mac"><span class="header-section-number">2.1.4</span> Stop 4 — The local hop needs a <em>hardware</em> address: the <strong>MAC</strong></a></li>
+  <li><a href="#stop-4½-the-packet-arrived-at-the-machine.-but-which-program-the-port" id="toc-stop-4½-the-packet-arrived-at-the-machine.-but-which-program-the-port" class="nav-link" data-scroll-target="#stop-4½-the-packet-arrived-at-the-machine.-but-which-program-the-port"><span class="header-section-number">2.1.5</span> Stop 4½ — The packet arrived at the machine. But <em>which program</em>? the <strong>port</strong></a></li>
+  <li><a href="#stop-5-now-name-the-layers-osi-by-example" id="toc-stop-5-now-name-the-layers-osi-by-example" class="nav-link" data-scroll-target="#stop-5-now-name-the-layers-osi-by-example"><span class="header-section-number">2.1.6</span> Stop 5 — Now name the layers: <strong>OSI, by example</strong></a></li>
+  </ul></li>
+  <li><a href="#part-2-the-same-journey-on-the-admach-plant-lan" id="toc-part-2-the-same-journey-on-the-admach-plant-lan" class="nav-link" data-scroll-target="#part-2-the-same-journey-on-the-admach-plant-lan"><span class="header-section-number">2.2</span> Part 2 — The same journey on the Admach plant LAN</a></li>
+  <li><a href="#a-field-checklist-the-network-is-down" id="toc-a-field-checklist-the-network-is-down" class="nav-link" data-scroll-target="#a-field-checklist-the-network-is-down"><span class="header-section-number">2.3</span> A field checklist — “the network is down”</a></li>
+  <li><a href="#where-this-fits" id="toc-where-this-fits" class="nav-link" data-scroll-target="#where-this-fits"><span class="header-section-number">2.4</span> Where this fits</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../socket/01_networking_handson.html">Networking Fundamentals</a></li><li class="breadcrumb-item"><a href="../socket/01_networking_handson.html"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><em>“What actually happens between pressing Enter and the page showing up? And on the plant floor, why does the Admach rig have an address like <code>192.168.x.x</code> that I can’t reach from home?”</em></p>
+</blockquote>
+<p>This is the <strong>ground floor</strong> for every chapter that follows. If you are a joining engineer — maybe from a mechanical or electrical background — this chapter gives you the working vocabulary of a network: <strong>private vs public IP, MAC address, DNS, subnet mask, gateway</strong>, and how the famous <strong>OSI layers</strong> map onto one real request you can watch on your own machine.</p>
+<p>It is deliberately <strong>hands-on</strong>. Every concept is introduced by <em>tracing one concrete example</em>, and most come with a real command you can run <em>right now</em> to see the same thing on your own computer. Don’t just read it — open a terminal and follow along.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>How to read this chapter
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>We trace <strong>one journey twice</strong>:</p>
+<ol type="1">
+<li><strong>You open a browser and load a website</strong> — this introduces <em>every</em> concept, including the ones that only exist on the public internet (public IP, DNS).</li>
+<li><strong>An operator’s laptop reaches the Admach inspection rig</strong> on the plant network — the <em>same</em> concepts, but on a private LAN, which is the network you’ll actually work on. The second pass shows what stays the same and what drops away.</li>
+</ol>
+<p>By the end, “the network is down” stops being magic and becomes a checklist you can walk.</p>
+</div>
+</div>
+<section id="part-1-the-journey-i-typed-a-url-and-pressed-enter" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="part-1-the-journey-i-typed-a-url-and-pressed-enter"><span class="header-section-number">2.1</span> Part 1 — The journey: “I typed a URL and pressed Enter”</h2>
+<p>You type <code>http://example.com</code> and hit Enter. In under a second, packets cross the planet and a page appears. Let’s slow that down to a crawl and name every part. Here is the whole trip, which we’ll then walk one stop at a time:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+    YOU["Your laptop&lt;br/&gt;private IP 192.168.1.42"]
+    DNS["DNS&lt;br/&gt;'what's the IP&lt;br/&gt;for example.com?'"]
+    ROUTER["Home router&lt;br/&gt;+ NAT&lt;br/&gt;public IP 203.0.113.7"]
+    NET["The Internet&lt;br/&gt;(routers hop to hop)"]
+    SERVER["example.com server&lt;br/&gt;93.184.216.34"]
+    YOU --&gt;|1 name → number| DNS
+    DNS --&gt;|"93.184.216.34"| YOU
+    YOU --&gt;|2 packet to server| ROUTER
+    ROUTER --&gt;|3 swap private→public| NET
+    NET --&gt;|4 hop by hop| SERVER
+    SERVER --&gt;|5 reply retraces the path| YOU
+    classDef me fill:#2196F3,color:#fff;
+    classDef srv fill:#9C27B0,color:#fff;
+    class YOU me;
+    class SERVER srv;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<section id="stop-1-your-machine-has-an-address-the-private-ip" class="level3" data-number="2.1.1">
+<h3 data-number="2.1.1" class="anchored" data-anchor-id="stop-1-your-machine-has-an-address-the-private-ip"><span class="header-section-number">2.1.1</span> Stop 1 — Your machine has an address: the <strong>private IP</strong></h3>
+<p>Before anything leaves your laptop, it has to <em>have a place on the network</em>. That place is its <strong>IP address</strong>.</p>
+<p>Run this and find yours:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># macOS / Linux</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ifconfig</span> en0        <span class="co"># macOS — look at the "inet" line</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ip</span> addr show        <span class="co"># Linux  — look at the "inet" line</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>You’ll see something like:</p>
+<pre><code>inet 192.168.1.42  netmask 0xffffff00  broadcast 192.168.1.255</code></pre>
+<p>That <code>192.168.1.42</code> is your <strong>private IP</strong>. Three blocks of numbers are reserved by global agreement as <em>private</em> — usable only <em>inside</em> a local network, never routable on the open internet:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Private range</th>
+<th>Where you’ll see it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>10.x.x.x</code></td>
+<td>large corporate / plant networks</td>
+</tr>
+<tr class="even">
+<td><code>172.16.x.x</code> – <code>172.31.x.x</code></td>
+<td>medium networks, many Docker setups</td>
+</tr>
+<tr class="odd">
+<td><code>192.168.x.x</code></td>
+<td>home routers, small office, most labs</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Private vs public IP — the core distinction
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>A <strong>private IP</strong> is like a <strong>desk extension inside a building</strong> (e.g.&nbsp;“extension 42”). It’s only meaningful <em>inside</em> that building. A hundred different buildings can all have an “extension 42” — no conflict, because the number never leaves the building.</li>
+<li>A <strong>public IP</strong> is the building’s <strong>single street phone number</strong> that the outside world dials. There is exactly one (per connection point), and it <em>is</em> globally unique.</li>
+</ul>
+<p>Your laptop has a <em>private</em> IP. The whole house shares <em>one</em> public IP, handed out by your internet provider. The device that bridges the two is the <strong>router</strong> (Stop 3).</p>
+</div>
+</div>
+</section>
+<section id="stop-2-turning-a-name-into-a-number-dns" class="level3" data-number="2.1.2">
+<h3 data-number="2.1.2" class="anchored" data-anchor-id="stop-2-turning-a-name-into-a-number-dns"><span class="header-section-number">2.1.2</span> Stop 2 — Turning a name into a number: <strong>DNS</strong></h3>
+<p>You typed <code>example.com</code>, but the network doesn’t move data to <em>names</em> — it moves data to <em>IP addresses</em>. Something must translate the name into a number first. That something is <strong>DNS</strong> (the Domain Name System): the internet’s phone book.</p>
+<p>See it happen:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">nslookup</span> example.com</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">#   Name:    example.com</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">#   Address: 93.184.216.34      ← the name resolved to a number</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="co"># or the richer tool:</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="ex">dig</span> example.com +short</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Your laptop asks a <strong>DNS server</strong> (usually your router or your provider) “what’s the IP for <code>example.com</code>?”, and gets back a number. <em>Only then</em> can the request actually go anywhere.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>DNS in one line
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>DNS = the phone book that turns a human name (<code>example.com</code>) into a machine number (<code>93.184.216.34</code>).</strong> Names are for people; addresses are for the network. DNS is the lookup between them — and like a phone book, the answer is <em>cached</em> for a while so you don’t look it up every single time.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>▶ See who <em>your</em> DNS server is
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># macOS</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">scutil</span> <span class="at">--dns</span> <span class="kw">|</span> <span class="fu">grep</span> nameserver <span class="kw">|</span> <span class="fu">head</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Linux</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> /etc/resolv.conf <span class="kw">|</span> <span class="fu">grep</span> nameserver</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>On a home network this is almost always your router’s address (e.g.&nbsp;<code>192.168.1.1</code>) — the router then forwards the question upstream to your provider. On the Admach plant LAN, there may be no DNS at all, and machines are reached by raw IP. (More in Part 2.)</p>
+</div>
+</div>
+</div>
+</section>
+<section id="stop-3-leaving-the-building-the-gateway-subnet-mask-and-nat" class="level3" data-number="2.1.3">
+<h3 data-number="2.1.3" class="anchored" data-anchor-id="stop-3-leaving-the-building-the-gateway-subnet-mask-and-nat"><span class="header-section-number">2.1.3</span> Stop 3 — Leaving the building: the <strong>gateway</strong>, <strong>subnet mask</strong>, and <strong>NAT</strong></h3>
+<p>Now your laptop has the destination number (<code>93.184.216.34</code>) and its own address (<code>192.168.1.42</code>). The very first decision it makes is: <strong>is this destination on my own local network, or somewhere outside it?</strong> The answer determines whether it delivers the packet directly or hands it to the router to forward.</p>
+<p>How does it decide? The <strong>subnet mask</strong>.</p>
+<section id="the-subnet-mask-which-part-of-the-address-is-my-neighbourhood" class="level4" data-number="2.1.3.1">
+<h4 data-number="2.1.3.1" class="anchored" data-anchor-id="the-subnet-mask-which-part-of-the-address-is-my-neighbourhood"><span class="header-section-number">2.1.3.1</span> The subnet mask — “which part of the address is my neighbourhood”</h4>
+<p>Your <code>ifconfig</code> line showed a <code>netmask</code> (e.g.&nbsp;<code>255.255.255.0</code>, sometimes written <code>/24</code>). The subnet mask splits every IP into two parts: <strong>the network part</strong> (your neighbourhood) and <strong>the host part</strong> (the specific machine).</p>
+<pre><code>IP address:   192.168.1.42
+Subnet mask:  255.255.255.0   (= /24)
+              └──────┬─────┘ └─┬─┘
+              network part    host part
+              192.168.1   .    42</code></pre>
+<p>With a <code>/24</code> mask, the rule is: <strong>any address sharing <code>192.168.1.</code> is a local neighbour</strong> (deliver directly); anything else is “outside” (send to the gateway). So:</p>
+<ul>
+<li><code>192.168.1.99</code> → same neighbourhood → talk to it <strong>directly</strong>.</li>
+<li><code>93.184.216.34</code> → different neighbourhood → hand it to the <strong>gateway</strong>.</li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Subnet mask, plainly
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>The subnet mask is the ruler that marks where “my local network” ends.</strong> Same network part = a neighbour you can reach directly. Different network part = a stranger you must route through the gateway. It’s the single most useful number for answering <em>“why can’t these two machines see each other?”</em> — if their network parts don’t match, they’re not neighbours.</p>
+</div>
+</div>
+</section>
+<section id="two-addresses-you-can-never-assign" class="level4" data-number="2.1.3.2">
+<h4 data-number="2.1.3.2" class="anchored" data-anchor-id="two-addresses-you-can-never-assign"><span class="header-section-number">2.1.3.2</span> Two addresses you can never assign</h4>
+<p>Before counting how big a network is, know this: in <strong>every</strong> subnet, <strong>two</strong> addresses are reserved and can’t be given to a machine.</p>
+<ul>
+<li><strong>The network address</strong> — the <em>first</em> address, where all host bits are <code>0</code>. It’s the <em>name of the network itself</em>, not a host. In <code>192.168.1.0/24</code> that’s <code>192.168.1.0</code> = “this whole network.” (Like writing <em>“Maple Street”</em> on an envelope instead of <em>“12 Maple Street”</em> — it names the street, not a house.)</li>
+<li><strong>The broadcast address</strong> — the <em>last</em> address, where all host bits are <code>1</code>. A packet sent here goes to <em>every</em> host on the subnet at once. In <code>192.168.1.0/24</code> that’s <code>192.168.1.255</code> — which is exactly the <code>broadcast</code> value your <code>ifconfig</code> line printed.</li>
+</ul>
+<p>So the usable count is always <strong>2^(host bits) − 2</strong>:</p>
+<pre><code>192.168.1.0/24   (8 host bits → 2^8 = 256 addresses)
+
+192.168.1.0     ← network address   — RESERVED ("the network")
+192.168.1.1     ← first usable      (often the gateway, by convention)
+   ...            254 usable hosts
+192.168.1.254   ← last usable
+192.168.1.255   ← broadcast         — RESERVED ("everyone at once")</code></pre>
+<p>(That broadcast address is a <em>genuine</em> network-level “send to all.” Keep it in mind — the socket chapters spend real effort explaining why a normal TCP socket is <strong>not</strong> this.)</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Reading a subnet mask: <code>/24</code> vs <code>/20</code>
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The <code>/24</code> example above is the easy case — the network/host split lands on a clean dot (<code>192.168.1</code> . <code>42</code>). Real networks aren’t always so tidy. The <code>/N</code> is just <strong>how many leading bits are the network part</strong>; the rest are host bits. When <code>N</code> isn’t a multiple of 8, the boundary falls <em>inside</em> an octet — and that’s where engineers trip.</p>
+<p>Take <strong><code>/20</code></strong>, mask <strong><code>255.255.240.0</code></strong>:</p>
+<pre><code>255      .255     .240     .0
+11111111.11111111.11110000.00000000
+└────── 20 network bits ──┘└ 12 host bits ┘</code></pre>
+<p>The third octet <code>240</code> = <code>11110000</code> — <strong>4 network bits + 4 host bits</strong>. The split is mid-octet, which is the whole reason <code>/20</code> looks less obvious than <code>/24</code>.</p>
+<p><strong>Size:</strong> 12 host bits → <code>2^12 = 4096</code> addresses → <strong>4094 usable</strong> (minus the two reserved). A <code>/20</code> is a <em>big</em> network; a <code>/24</code> holds only 254.</p>
+<p><strong>Where’s the boundary?</strong> Because the mask locks only the top 4 bits of the third octet, that octet can sweep a <strong>block of 16</strong> values before the network changes. For <code>10.20.16.0/20</code>:</p>
+<pre><code>network address:  10.20.16.0
+usable range:     10.20.16.1   →   10.20.31.254
+broadcast:        10.20.31.255</code></pre>
+<p>So <code>10.20.16.5</code> and <code>10.20.31.200</code> are <strong>the same network</strong> (talk directly); <code>10.20.32.5</code> is <strong>a different network</strong> (go via the gateway). The blocks always start at multiples of 16 in the third octet: <code>…0.0</code>, <code>…16.0</code>, <code>…32.0</code>, <code>…48.0</code>, …</p>
+<p><strong>The shortcut</strong> for any mask that lands in an octet: <strong>block size = 256 − (that octet’s mask value)</strong>.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>CIDR</th>
+<th>3rd-octet mask</th>
+<th>Block step (3rd octet)</th>
+<th>Total</th>
+<th>Usable</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>/24</code></td>
+<td><code>255</code></td>
+<td>1</td>
+<td>256</td>
+<td>254</td>
+</tr>
+<tr class="even">
+<td><code>/23</code></td>
+<td><code>254</code></td>
+<td>2</td>
+<td>512</td>
+<td>510</td>
+</tr>
+<tr class="odd">
+<td><code>/22</code></td>
+<td><code>252</code></td>
+<td>4</td>
+<td>1024</td>
+<td>1022</td>
+</tr>
+<tr class="even">
+<td><code>/21</code></td>
+<td><code>248</code></td>
+<td>8</td>
+<td>2048</td>
+<td>2046</td>
+</tr>
+<tr class="odd">
+<td><strong><code>/20</code></strong></td>
+<td><strong><code>240</code></strong></td>
+<td><strong>16</strong></td>
+<td><strong>4096</strong></td>
+<td><strong>4094</strong></td>
+</tr>
+</tbody>
+</table>
+<p><code>256 − 240 = 16</code> → networks step by 16 in the third octet. That single subtraction is the whole trick.</p>
+</div>
+</div>
+</section>
+<section id="the-gateway-the-door-out" class="level4" data-number="2.1.3.3">
+<h4 data-number="2.1.3.3" class="anchored" data-anchor-id="the-gateway-the-door-out"><span class="header-section-number">2.1.3.3</span> The gateway — the door out</h4>
+<p>The <strong>gateway</strong> (a.k.a. default gateway) is the address of your <strong>router</strong> — the one door through which all “outside” traffic leaves. Find yours:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># macOS</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">route</span> <span class="at">-n</span> get default <span class="kw">|</span> <span class="fu">grep</span> gateway       <span class="co">#   gateway: 192.168.1.1</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Linux</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ip</span> route <span class="kw">|</span> <span class="fu">grep</span> default                   <span class="co">#   default via 192.168.1.1 ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Your laptop sends the outbound packet to <code>192.168.1.1</code> (the gateway) and says, in effect, “you figure out how to reach <code>93.184.216.34</code>.”</p>
+</section>
+<section id="nat-swapping-your-private-address-for-the-public-one" class="level4" data-number="2.1.3.4">
+<h4 data-number="2.1.3.4" class="anchored" data-anchor-id="nat-swapping-your-private-address-for-the-public-one"><span class="header-section-number">2.1.3.4</span> NAT — swapping your private address for the public one</h4>
+<p>Here’s the sleight of hand that makes the whole private/public split work. Your packet leaves with source address <code>192.168.1.42</code> — but that’s a <em>private</em> address; no server on the internet could reply to it (it isn’t globally unique). So the router performs <strong>NAT</strong> (Network Address Translation): it <strong>rewrites the packet’s source from your private IP to the house’s single public IP</strong>, remembers it did so, and sends it on. When the reply comes back to the public IP, the router looks up its note and forwards it to <em>your</em> private IP.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+    L["laptop&lt;br/&gt;src 192.168.1.42"] --&gt;|private| R["Router (NAT)"]
+    R --&gt;|"src rewritten →&lt;br/&gt;203.0.113.7"| I["Internet"]
+    I --&gt;|reply to 203.0.113.7| R
+    R --&gt;|"forwarded back →&lt;br/&gt;192.168.1.42"| L
+    classDef r fill:#2196F3,color:#fff;
+    class R r;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>NAT in one line
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>NAT lets many private machines share one public address.</strong> The router swaps your private source IP for the public one on the way out, and swaps it back on the way in. It’s why your whole house (or plant) browses the web through a <em>single</em> public IP — and why, from the outside, individual internal machines are invisible by default.</p>
+<p>This is also your first security fact: NAT means the outside world <strong>cannot dial your laptop directly</strong> — there’s no public address that points to it. (We’ll see the same protection around the Admach rig.)</p>
+</div>
+</div>
+</section>
+<section id="see-your-own-public-ip" class="level4" data-number="2.1.3.5">
+<h4 data-number="2.1.3.5" class="anchored" data-anchor-id="see-your-own-public-ip"><span class="header-section-number">2.1.3.5</span> See your own public IP</h4>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> https://api.ipify.org      <span class="co"># prints the ONE public IP your whole network shares</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Run it from two devices on the same Wi-Fi — you’ll get the <strong>same</strong> public IP from both, even though their private IPs differ. That’s NAT, observed directly.</p>
+</section>
+</section>
+<section id="stop-4-the-local-hop-needs-a-hardware-address-the-mac" class="level3" data-number="2.1.4">
+<h3 data-number="2.1.4" class="anchored" data-anchor-id="stop-4-the-local-hop-needs-a-hardware-address-the-mac"><span class="header-section-number">2.1.4</span> Stop 4 — The local hop needs a <em>hardware</em> address: the <strong>MAC</strong></h3>
+<p>There’s a layer <em>below</em> IP that beginners rarely meet but every engineer eventually needs. IP addresses get a packet across the whole internet, machine to machine — but each <em>individual physical hop</em> (laptop → router, router → next router) is delivered using a different kind of address: the <strong>MAC address</strong>.</p>
+<p>A <strong>MAC address</strong> is the permanent, factory-burned hardware ID of a network interface — your Wi-Fi card, your Ethernet port. It looks like <code>a4:83:e7:2c:91:0b</code> (six pairs of hex). See yours:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ifconfig</span> en0 <span class="kw">|</span> <span class="fu">grep</span> ether        <span class="co"># macOS   →  ether a4:83:e7:2c:91:0b</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ip</span> link show                     <span class="co"># Linux   →  link/ether a4:83:e7:...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Why two kinds of address? Because they do different jobs:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th><strong>IP address</strong></th>
+<th><strong>MAC address</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Scope</td>
+<td>end-to-end, across the whole internet</td>
+<td>one local hop only</td>
+</tr>
+<tr class="even">
+<td>Assigned by</td>
+<td>the network (changes if you move networks)</td>
+<td>the factory (burned into the hardware)</td>
+</tr>
+<tr class="odd">
+<td>Analogy</td>
+<td>the mailing address on the envelope</td>
+<td>the hand-to-hand handoff between two specific post offices</td>
+</tr>
+</tbody>
+</table>
+<p>The envelope (IP packet) keeps the <strong>same</strong> final IP address the entire journey. But at each hop, it’s physically handed from one device to the next using <strong>MAC</strong> addresses, which are rewritten at every hop. IP says <em>where it’s ultimately going</em>; MAC says <em>who do I physically hand this to right now</em>.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>▶ Watch MAC addresses get resolved (ARP)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>How does your laptop learn the <em>MAC</em> of the gateway, when all it knows is the gateway’s <em>IP</em>? A little protocol called <strong>ARP</strong> (“who has 192.168.1.1? tell me your MAC”). See the table it builds:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">arp</span> <span class="at">-a</span>       <span class="co"># lists  hostname (IP) at MAC-address  for local neighbours</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Every entry is a local machine your laptop has learned the hardware address of. Notice you only ever see <em>local</em> MACs — you never learn the MAC of <code>example.com</code>, because MAC is local-hop-only.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="stop-4½-the-packet-arrived-at-the-machine.-but-which-program-the-port" class="level3" data-number="2.1.5">
+<h3 data-number="2.1.5" class="anchored" data-anchor-id="stop-4½-the-packet-arrived-at-the-machine.-but-which-program-the-port"><span class="header-section-number">2.1.5</span> Stop 4½ — The packet arrived at the machine. But <em>which program</em>? the <strong>port</strong></h3>
+<p>The IP got your request all the way to <code>example.com</code>’s machine. But that machine runs <em>many</em> programs at once — a web server, maybe an SSH daemon, a database. The arriving packet has to be handed to the <strong>right</strong> one. The number that decides this is the <strong>port</strong>.</p>
+<p>A <strong>port</strong> is <strong>not</strong> anything physical — it’s <em>not</em> the socket on the back of the machine (that’s an <em>Ethernet</em> port, a different thing entirely). A network port is just <strong>a number</strong> — any value from 0 to 65535 — that the operating system uses as a <strong>label to sort incoming data to the right program.</strong></p>
+<p>Here’s the problem it solves. One machine has <strong>one</strong> IP address but runs <strong>many</strong> programs that all use the network. When data arrives, the OS asks: <em>which program does this belong to?</em> The IP got the data to the building; the port delivers it to the right room. The port number is stamped on every packet, right next to the IP.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>What <em>is</em> a port, really? (analogies for a hardware background)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>If you come from mechanical/electrical/instrumentation work, two analogies make it concrete:</p>
+<ul>
+<li><strong>A multi-pin connector or terminal block.</strong> The cable (the IP address) reaches the device, but the bundle carries many separate signals. Each <strong>pin / terminal number</strong> routes its wire to a specific internal circuit. The port number <em>is</em> the pin number: same connector, many independently-addressed lines. Pin 22 always goes to the SSH circuit; pin 443 always to the web circuit.</li>
+<li><strong>A PLC’s addressed registers.</strong> The PLC sits at one network node, but inside it holds hundreds of registers, each at a numbered address. You don’t write to “the PLC” — you write to <em>register 40001</em>. A port is that register number for <em>programs</em>: the IP finds the PLC, the port selects what inside it receives the data.</li>
+</ul>
+<p>Three facts that follow, and that’s all you need:</p>
+<ol type="1">
+<li><strong>A port is owned by at most one listening program at a time.</strong> Two programs can’t both claim port 5004 — the second gets “address already in use,” exactly like two wires can’t share one terminal.</li>
+<li><strong>Low numbers are conventions, not laws.</strong> <code>80</code>/<code>443</code> (web), <code>22</code> (SSH), <code>5432</code> (Postgres) are agreed-upon defaults so clients know where to dial — like standardized pin-outs on a connector. Admach just <em>chose</em> <code>5004</code> for its socket server; nothing was special about that number until it claimed it.</li>
+<li><strong>The port is what makes a program <em>reachable</em>.</strong> A program that claims no port is invisible to the network — it can still <em>dial out</em> as a client (the OS lends it a temporary port for the call), but nothing can dial <em>in</em>. Claiming a port is precisely the act of saying “I am open for incoming connections at this number.”</li>
+</ol>
+</div>
+</div>
+<p>See which programs on <em>your</em> machine are holding ports right now:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># macOS / Linux — list listening ports and the program holding each</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="ex">lsof</span> <span class="at">-nP</span> <span class="at">-iTCP</span> <span class="at">-sTCP:LISTEN</span>          <span class="co"># macOS</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ss</span> <span class="at">-tlnp</span>                             <span class="co"># Linux  (or: netstat -tlnp)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Each line is one program that has <em>claimed a port</em> — a service waiting to be reached. That <code>address:port</code> pairing (e.g.&nbsp;<code>127.0.0.1:5432</code> for Postgres) is the exact thing the next part of the book is built on: <strong>the IP says <em>which machine</em>, the port says <em>which program</em>.</strong></p>
+</section>
+<section id="stop-5-now-name-the-layers-osi-by-example" class="level3" data-number="2.1.6">
+<h3 data-number="2.1.6" class="anchored" data-anchor-id="stop-5-now-name-the-layers-osi-by-example"><span class="header-section-number">2.1.6</span> Stop 5 — Now name the layers: <strong>OSI, by example</strong></h3>
+<p>You’ve just met every concept the OSI model organizes — so the layers stop being abstract and become <em>labels for things you already understand</em>. The <strong>OSI model</strong> is just a way of splitting “networking” into stacked layers, each with one job, each talking only to the layer above and below. Here’s the journey you just traced, with each part filed under its layer:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart TB
+    L7["&lt;b&gt;L7 Application&lt;/b&gt;&lt;br/&gt;HTTP — 'GET example.com'&lt;br/&gt;(also: DNS, the browser)"]
+    L4["&lt;b&gt;L4 Transport&lt;/b&gt;&lt;br/&gt;TCP — reliable, ordered byte-stream&lt;br/&gt;+ PORT numbers (which program)"]
+    L3["&lt;b&gt;L3 Network&lt;/b&gt;&lt;br/&gt;IP — addressing + routing&lt;br/&gt;private/public IP, subnet, gateway, NAT"]
+    L2["&lt;b&gt;L2 Data Link&lt;/b&gt;&lt;br/&gt;MAC addresses, ARP&lt;br/&gt;the local hop"]
+    L1["&lt;b&gt;L1 Physical&lt;/b&gt;&lt;br/&gt;Wi-Fi radio, Ethernet copper&lt;br/&gt;actual bits"]
+    L7 --&gt; L4 --&gt; L3 --&gt; L2 --&gt; L1
+    classDef hi fill:#2196F3,color:#fff;
+    class L3,L4 hi;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Read it top-down as your request descends the stack on the way out:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Layer</th>
+<th>What it does</th>
+<th>The thing you met</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>L7 Application</strong></td>
+<td>speaks the app’s language</td>
+<td>HTTP request; DNS lookup</td>
+</tr>
+<tr class="even">
+<td><strong>L4 Transport</strong></td>
+<td>reliable stream + <em>which program</em></td>
+<td>TCP; <strong>port numbers</strong></td>
+</tr>
+<tr class="odd">
+<td><strong>L3 Network</strong></td>
+<td><em>which machine</em>, anywhere</td>
+<td><strong>IP, subnet mask, gateway, NAT</strong></td>
+</tr>
+<tr class="even">
+<td><strong>L2 Data Link</strong></td>
+<td><em>which device, next hop</em></td>
+<td><strong>MAC address, ARP</strong></td>
+</tr>
+<tr class="odd">
+<td><strong>L1 Physical</strong></td>
+<td>actual signal on the medium</td>
+<td>Wi-Fi / Ethernet</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>The mental model that makes OSI stick
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Each layer <strong>wraps</strong> the one above it, like nesting envelopes, then the receiver <strong>unwraps</strong> in reverse:</p>
+<blockquote class="blockquote">
+<p>Your HTTP request (L7) is put inside a TCP segment with a port (L4), inside an IP packet with addresses (L3), inside a frame with MACs (L2), turned into signals (L1). The server peels them off in the opposite order.</p>
+</blockquote>
+<p>You don’t <em>write</em> most of these — the OS and hardware handle L1–L4. <strong>You live at L7 (and the top of L4 when you pick a port).</strong> That’s exactly why the next chapter can say “a socket is your doorway, the OS carries it the rest of the way.” Now you know what “the rest of the way” actually is.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>▶ Watch the whole path, hop by hop (traceroute)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-11" class="callout-11-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">traceroute</span> example.com      <span class="co"># macOS / Linux  (tracert on Windows)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Each line is one <strong>router hop</strong> — one L3 step closer to the destination. The first hop is almost always your gateway (<code>192.168.1.1</code>); the last is the server. You’re watching IP routing happen, live.</p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="part-2-the-same-journey-on-the-admach-plant-lan" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="part-2-the-same-journey-on-the-admach-plant-lan"><span class="header-section-number">2.2</span> Part 2 — The same journey on the Admach plant LAN</h2>
+<p>Now the payoff for <em>this</em> book. An operator’s laptop reaching the Admach inspection rig uses the <strong>exact same machinery</strong> — but because it’s a <em>private, local</em> network, several stops simplify or vanish. Here’s the same trip, plant edition:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+    OP["Operator laptop&lt;br/&gt;192.168.1.50"]
+    SW["Plant switch&lt;br/&gt;(LAN)"]
+    RIG["Admach rig&lt;br/&gt;192.168.1.10 : 5004"]
+    OP --&gt;|"same subnet → direct,&lt;br/&gt;via MAC, no gateway"| SW --&gt; RIG
+    classDef rig fill:#9C27B0,color:#fff;
+    class RIG rig;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>What’s the <strong>same</strong>, and what <strong>drops away</strong>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Concept</th>
+<th>On the internet (Part 1)</th>
+<th>On the Admach LAN (Part 2)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Private IP</strong></td>
+<td>your laptop has one</td>
+<td><strong>everything</strong> has one — laptop <code>192.168.1.50</code>, rig <code>192.168.1.10</code>. Often <strong>static</strong> (manually fixed), so the rig’s address never changes.</td>
+</tr>
+<tr class="even">
+<td><strong>Subnet mask</strong></td>
+<td>decides local vs outside</td>
+<td>both are <code>192.168.1.x/24</code> → <strong>same neighbourhood</strong> → they talk <strong>directly</strong>.</td>
+</tr>
+<tr class="odd">
+<td><strong>Gateway / NAT</strong></td>
+<td>needed to leave the building</td>
+<td><strong>not used</strong> for laptop↔︎rig — they’re neighbours, so traffic never goes through the router. NAT only matters if the plant reaches <em>out</em> to the internet.</td>
+</tr>
+<tr class="even">
+<td><strong>MAC / ARP</strong></td>
+<td>used on each hop</td>
+<td>used on the <strong>single local hop</strong> laptop→switch→rig. This is the layer actually doing the delivery here.</td>
+</tr>
+<tr class="odd">
+<td><strong>Public IP</strong></td>
+<td>one, shared, NAT’d</td>
+<td>usually <strong>none needed</strong> — the rig is deliberately <em>not</em> reachable from outside the plant.</td>
+</tr>
+<tr class="even">
+<td><strong>DNS</strong></td>
+<td>name → number</td>
+<td>often <strong>skipped</strong> — you connect by raw IP (<code>192.168.1.10:5004</code>), no name to resolve.</td>
+</tr>
+<tr class="odd">
+<td><strong>Ports</strong></td>
+<td><code>:443</code> for web</td>
+<td><code>:5004</code> for Admach’s socket server, <code>:5001</code> Node, <code>:5000</code> login — the same “which program” idea.</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>The one security fact this explains
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Earlier chapters note that the Admach socket server “is safe only because it sits on a closed network behind a firewall.” <strong>Now you can see exactly why.</strong> The rig has a <strong>private IP and no public address</strong> — so, just like your laptop behind NAT, <strong>nothing outside the plant can dial it.</strong> The network itself is the gatekeeper. The day someone gives the rig a public IP or port-forwards <code>:5004</code> through the router, that protection evaporates — which is precisely the exposure the architecture chapter warns about.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Why static private IPs on the plant
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Home devices get a <em>random</em> private IP from the router each time (via DHCP) — fine for a laptop, but useless for a server you must reliably reach. So plant equipment like the Admach rig is given a <strong>static</strong> private IP that never changes. That’s why <code>192.168.1.10:5004</code> can be hard-coded in the client config: the address is a fixed fact of the network, like a labelled terminal on a panel.</p>
+</div>
+</div>
+</section>
+<section id="a-field-checklist-the-network-is-down" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="a-field-checklist-the-network-is-down"><span class="header-section-number">2.3</span> A field checklist — “the network is down”</h2>
+<p>Because every concept here is observable, troubleshooting becomes a <em>sequence</em>, not a guess. When two machines can’t talk, walk it in order:</p>
+<ol type="1">
+<li><strong>Do I have an IP at all?</strong> <code>ifconfig</code> / <code>ip addr</code> — if it’s blank or <code>169.254.x.x</code>, you never got an address. (Cable? Wi-Fi? DHCP?)</li>
+<li><strong>Is the other machine a neighbour?</strong> Compare the network parts under the subnet mask. Different network part → you need a gateway/route, not a direct connection.</li>
+<li><strong>Can I reach it at the IP level?</strong> <code>ping 192.168.1.10</code> — replies mean L3 works.</li>
+<li><strong>Is the program actually listening on its port?</strong> <code>ping</code> succeeding but the app failing means L3 is fine but L4/L7 isn’t — the rig is up, but is <code>:5004</code> running? (The socket chapters explain this layer.)</li>
+<li><strong>Name not resolving?</strong> <code>nslookup &lt;name&gt;</code> — if the IP works but the name doesn’t, it’s a DNS problem, not a network problem.</li>
+</ol>
+<p>Each step maps to a layer you now understand — that’s the whole point of learning them.</p>
+</section>
+<section id="where-this-fits" class="level2" data-number="2.4">
+<h2 data-number="2.4" class="anchored" data-anchor-id="where-this-fits"><span class="header-section-number">2.4</span> Where this fits</h2>
+<p>You now have the working network vocabulary every later chapter assumes: <strong>private vs public IP, subnet mask, gateway, NAT, MAC, DNS, ports</strong>, and the <strong>OSI layers</strong> as labels for things you’ve actually seen on your own machine.</p>
+<p>The next chapter zooms into the one layer where <em>you</em> write code — the <strong>socket</strong>, your program’s doorway at the top of L4/L3. Everything below it (the routing, the MACs, the NAT) is now a known quantity you can stop worrying about, exactly because you spent this chapter making it concrete.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../foundations/01_how_python_runs.html" class="pagination-link" aria-label="How Python runs your program">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../socket/02_socket_basics.html" class="pagination-link" aria-label="Socket Basics — what's really happening when two programs talk">
+        <span class="nav-page-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Advanced Python Programming</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with Quarto</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

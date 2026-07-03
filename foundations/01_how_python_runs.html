@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>1&nbsp; How Python runs your program – Advanced Python Programming</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../socket/01_networking_handson.html" rel="next">
+<link href="../index.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-d5e79adbea592b198364091c1ec751c3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="../site_libs/quarto-contrib/videojs/video.min.js"></script>
+<link href="../site_libs/quarto-contrib/videojs/video-js.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<meta name="mermaid-theme" content="default">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar docked quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../foundations/01_how_python_runs.html">Python Foundations</a></li><li class="breadcrumb-item"><a href="../foundations/01_how_python_runs.html"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Advanced Python Programming</a> 
+        <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Python Foundations</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundations/01_how_python_runs.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking Fundamentals</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/01_networking_handson.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/02_socket_basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/03_websockets_and_socketio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/04_python_concurrency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Python Concurrency — threads, processes, and the async event loop</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/05_websocket_programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">WebSocket Programming — build it, run it, watch it push</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking in Admach</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/06_admach_sockets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Sockets in Admach — applying the basics to the real inspection system</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/07_admach_realtime_architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Admach Real-Time Architecture — what the system <em>should</em> look like</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Concurrency — Threads in Depth</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/01_what_is_a_thread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/02_thread_class_and_workers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/03_race_conditions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/04_lock_and_rlock.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#the-whole-picture" id="toc-the-whole-picture" class="nav-link active" data-scroll-target="#the-whole-picture">The whole picture</a></li>
+  <li><a href="#source-bytecode" id="toc-source-bytecode" class="nav-link" data-scroll-target="#source-bytecode"><span class="header-section-number">1.1</span> Source → bytecode</a></li>
+  <li><a href="#the-interpreter-is-a-loop-with-a-small-stack" id="toc-the-interpreter-is-a-loop-with-a-small-stack" class="nav-link" data-scroll-target="#the-interpreter-is-a-loop-with-a-small-stack"><span class="header-section-number">1.2</span> The interpreter is a loop with a small stack</a>
+  <ul class="collapse">
+  <li><a href="#but-where-do-my-variables-live" id="toc-but-where-do-my-variables-live" class="nav-link" data-scroll-target="#but-where-do-my-variables-live"><span class="header-section-number">1.2.1</span> But where do my variables live?</a></li>
+  </ul></li>
+  <li><a href="#the-call-stack-one-frame-per-function-call" id="toc-the-call-stack-one-frame-per-function-call" class="nav-link" data-scroll-target="#the-call-stack-one-frame-per-function-call"><span class="header-section-number">1.3</span> The call stack — one frame per function call</a></li>
+  <li><a href="#the-heap-everything-is-an-object-living-there" id="toc-the-heap-everything-is-an-object-living-there" class="nav-link" data-scroll-target="#the-heap-everything-is-an-object-living-there"><span class="header-section-number">1.4</span> The heap — everything is an object living there</a></li>
+  <li><a href="#names-are-references-not-boxes" id="toc-names-are-references-not-boxes" class="nav-link" data-scroll-target="#names-are-references-not-boxes"><span class="header-section-number">1.5</span> Names are references, not boxes</a></li>
+  <li><a href="#what-frees-memory-reference-counting-the-cyclic-gc" id="toc-what-frees-memory-reference-counting-the-cyclic-gc" class="nav-link" data-scroll-target="#what-frees-memory-reference-counting-the-cyclic-gc"><span class="header-section-number">1.6</span> What frees memory — reference counting &amp; the cyclic GC</a></li>
+  <li><a href="#qa-from-the-field" id="toc-qa-from-the-field" class="nav-link" data-scroll-target="#qa-from-the-field">Q&amp;A from the field</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises">Exercises</a>
+  <ul class="collapse">
+  <li><a href="#exercise-1-read-your-own-bytecode" id="toc-exercise-1-read-your-own-bytecode" class="nav-link" data-scroll-target="#exercise-1-read-your-own-bytecode"><span class="header-section-number">1.6.1</span> Exercise 1: Read your own bytecode</a></li>
+  <li><a href="#exercise-2-prove-the-aliasing-trap-and-fix-it" id="toc-exercise-2-prove-the-aliasing-trap-and-fix-it" class="nav-link" data-scroll-target="#exercise-2-prove-the-aliasing-trap-and-fix-it"><span class="header-section-number">1.6.2</span> Exercise 2: Prove the aliasing trap (and fix it)</a></li>
+  <li><a href="#exercise-3-watch-a-reference-count-change" id="toc-exercise-3-watch-a-reference-count-change" class="nav-link" data-scroll-target="#exercise-3-watch-a-reference-count-change"><span class="header-section-number">1.6.3</span> Exercise 3: Watch a reference count change</a></li>
+  <li><a href="#exercise-4-make-a-cycle-the-refcounter-cant-free" id="toc-exercise-4-make-a-cycle-the-refcounter-cant-free" class="nav-link" data-scroll-target="#exercise-4-make-a-cycle-the-refcounter-cant-free"><span class="header-section-number">1.6.4</span> Exercise 4: Make a cycle the refcounter can’t free</a></li>
+  </ul></li>
+  <li><a href="#where-this-fits" id="toc-where-this-fits" class="nav-link" data-scroll-target="#where-this-fits">Where this fits</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../foundations/01_how_python_runs.html">Python Foundations</a></li><li class="breadcrumb-item"><a href="../foundations/01_how_python_runs.html"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><em>“I type <code>python script.py</code> and things happen. But what actually runs my code? People throw around words like ‘bytecode’, ‘the stack’, ‘the heap’, ‘references’, ‘garbage collection’ — and I nod, but I couldn’t draw you a picture of where my variables actually live or what frees them. I want the real model, not the hand-wave.”</em></p>
+</blockquote>
+<p>This is the foundation the whole book stands on. Before networking, before threads and locks, you need a true picture of <strong>what happens between <code>python script.py</code> and your output</strong> — because almost every confusing thing later (why <code>b = a</code> then mutating <code>b</code> changes <code>a</code>; why two threads corrupt a shared list; what a “stack frame” is; why a thread has its <em>own</em> stack but shares the <em>heap</em>) is just a consequence of this one model.</p>
+<p>We’ll build it in the order the machine itself works: <strong>source → bytecode → the interpreter loop → the call stack of frames → the heap of objects → names as references → what reclaims memory.</strong> Every step has runnable code so you <em>see</em> it, not just read it.</p>
+<section id="the-whole-picture" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="the-whole-picture">The whole picture</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart TB
+    SRC["&lt;b&gt;your source&lt;/b&gt;&lt;br/&gt;script.py (text)"]
+    SRC --&gt;|"compile (once)"| BC["&lt;b&gt;bytecode&lt;/b&gt;&lt;br/&gt;a list of simple instructions&lt;br/&gt;(cached in __pycache__/*.pyc)"]
+    BC --&gt; VM["&lt;b&gt;the interpreter&lt;/b&gt; (CPython)&lt;br/&gt;a loop that runs one bytecode&lt;br/&gt;at a time on a virtual machine"]
+    VM --&gt; STACK["&lt;b&gt;the call STACK&lt;/b&gt;&lt;br/&gt;one FRAME per function call&lt;br/&gt;(its locals, where to return)"]
+    VM --&gt; HEAP["&lt;b&gt;the HEAP&lt;/b&gt;&lt;br/&gt;every object lives here&lt;br/&gt;(ints, strings, lists, functions…)"]
+    STACK -.-&gt;|"names point to"| HEAP
+    GC["&lt;b&gt;memory management&lt;/b&gt;&lt;br/&gt;reference counting + cyclic GC&lt;br/&gt;frees heap objects nothing points to"]
+    HEAP --- GC
+    classDef src fill:#2196F3,color:#fff;
+    classDef vm fill:#9C27B0,color:#fff;
+    classDef mem fill:#FFC107,color:#000;
+    class SRC,BC src;
+    class VM vm;
+    class STACK,HEAP,GC mem;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Two storage areas do all the work: the <strong>stack</strong> (where function calls and their local names live, briefly) and the <strong>heap</strong> (where the actual objects live, for as long as something needs them). Hold that split — it returns in every chapter.</p>
+</section>
+<section id="source-bytecode" class="level2" data-number="1.1">
+<h2 data-number="1.1" class="anchored" data-anchor-id="source-bytecode"><span class="header-section-number">1.1</span> Source → bytecode</h2>
+<p>Python is often called “interpreted,” but there’s a compile step first. When you run a file, Python <strong>compiles your source text into bytecode</strong> — a sequence of small, uniform instructions for a virtual machine — and <em>then</em> an interpreter executes that bytecode. The compile happens once; the result is cached in <code>__pycache__/*.pyc</code> so re-runs skip it.</p>
+<p>You can see the bytecode for any function with the <code>dis</code> (“disassemble”) module:</p>
+<div id="0d6bcd8c" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> dis</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add(a, b):</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> a <span class="op">+</span> b</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> total</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>dis.dis(add)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  3           0 RESUME                   0
+
+  4           2 LOAD_FAST                0 (a)
+              4 LOAD_FAST                1 (b)
+              6 BINARY_OP                0 (+)
+             10 STORE_FAST               2 (total)
+
+  5          12 LOAD_FAST                2 (total)
+             14 RETURN_VALUE</code></pre>
+</div>
+</div>
+<p>Read it top to bottom — these are the literal steps the interpreter will execute:</p>
+<ul>
+<li><code>LOAD_FAST a</code> / <code>LOAD_FAST b</code> — push the two local variables onto a working stack</li>
+<li><code>BINARY_OP +</code> — pop two values, add them, push the result</li>
+<li><code>STORE_FAST total</code> — pop the result into the local <code>total</code></li>
+<li><code>LOAD_FAST total</code> / <code>RETURN_VALUE</code> — push it back and return it</li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: “Compiled to bytecode” — so is Python compiled or interpreted?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Both, in sequence — the distinction is muddier than the labels suggest. Your source is <strong>compiled</strong> (ahead of running) to bytecode, exactly like Java compiles to JVM bytecode. Then that bytecode is <strong>interpreted</strong> at runtime by the CPython virtual machine — a loop that dispatches one instruction at a time. So “CPython is a bytecode interpreter” is the precise statement. What Python does <em>not</em> do by default is compile to native machine code (the way C does, or the way a JIT like PyPy can) — which is a big part of why pure-Python number-crunching is slower than C, and why the heavy lifting in numerical work is handed to C extensions (NumPy and friends). Keep “compile to bytecode, then interpret” as the mental model.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="the-interpreter-is-a-loop-with-a-small-stack" class="level2" data-number="1.2">
+<h2 data-number="1.2" class="anchored" data-anchor-id="the-interpreter-is-a-loop-with-a-small-stack"><span class="header-section-number">1.2</span> The interpreter is a loop with a small stack</h2>
+<p>At its core, the CPython interpreter does one thing over and over:</p>
+<ol type="1">
+<li>Look at the next instruction.</li>
+<li>Do what it says.</li>
+<li>Move to the next one.</li>
+</ol>
+<p>That’s it — a loop that reads instructions one by one until the program ends. To keep its place, the interpreter remembers <em>which instruction comes next</em>. (This “you are here” marker is what people call the <strong>program counter</strong> — it’s just a bookmark.)</p>
+<p><strong>Where do the values go while it works?</strong></p>
+<p>The interpreter keeps a small “workspace” called the <strong>operand stack</strong>. A stack works like a pile of plates: you add to the top, and you take from the top — the last thing you put down is the first thing you pick up.</p>
+<p>Almost every instruction either <strong>puts a value on top</strong> of the pile or <strong>takes a value off the top</strong>.</p>
+<p>Remember <code>a + b</code> from before? In the interpreter it becomes four small steps:</p>
+<ol type="1">
+<li>Put <code>a</code> on the pile.</li>
+<li>Put <code>b</code> on the pile.</li>
+<li>Take the top two off, add them.</li>
+<li>Put the result back on the pile.</li>
+</ol>
+<p>The animation below shows this in motion: the bytecode instructions run on the left, and the plates push onto and pop off the operand stack on the right.</p>
+<div id="fig-operand-stack" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-operand-stack-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="quarto-video"><video id="video_shortcode_videojs_video1" class="video-js vjs-default-skin vjs-big-play-centered vjs-fluid" controls="" preload="auto" data-setup="{}" title=""><source src="_media/operand_stack.mp4"></video></div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-operand-stack-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.1: Running <code>a + b</code>: <code>LOAD_FAST a</code> and <code>LOAD_FAST b</code> push two plates; <code>BINARY_OP +</code> pops both and pushes the result <code>a + b</code>.
+</figcaption>
+</figure>
+</div>
+<section id="but-where-do-my-variables-live" class="level3" data-number="1.2.1">
+<h3 data-number="1.2.1" class="anchored" data-anchor-id="but-where-do-my-variables-live"><span class="header-section-number">1.2.1</span> But where do my variables live?</h3>
+<p>You might wonder: if <code>x</code>, <code>y</code>, and <code>z</code> are values, do they <em>live</em> on the stack? No — and getting this exactly right now will save you real confusion later.</p>
+<ul>
+<li>A <strong>variable</strong> has a <strong>home slot</strong> with its name on it. <code>x</code>, <code>y</code>, <code>z</code> each get one slot in the frame.</li>
+<li>Here is the key: the slot does <strong>not</strong> hold the object itself. The object lives somewhere else in memory (on the <strong>heap</strong> — you’ll meet it properly a few sections from now), and the slot holds only a <strong>reference</strong> to it: think of it as an <em>arrow</em> pointing at the object.</li>
+<li>The <strong>operand stack</strong> is just a <strong>work table</strong>. It, too, holds arrows to objects — never the objects themselves.</li>
+</ul>
+<p>A picture for the two:</p>
+<blockquote class="blockquote">
+<p>The <strong>slots</strong> are lockers with names on them (<code>x</code>, <code>y</code>, <code>z</code>). Each locker holds a small <strong>address card</strong> — <em>where</em> an object is, not the object itself. The <strong>operand stack</strong> is a small table where the work happens. It also holds address cards. To use <code>x</code>, the interpreter <strong>copies <code>x</code>’s address card</strong> onto the table. Locker <code>x</code> keeps its own card, still pointing at the same object.</p>
+</blockquote>
+<p>Watch three statements run one after another. Notice the table is <strong>empty again at the end of every line</strong>. Here <code>[→1]</code> means “an arrow pointing at object <code>1</code>,” and the pile is shown bottom-to-top:</p>
+<pre class="text"><code>x = 1
+    LOAD_CONST 1     [→1]        put an arrow to object 1 on the table
+    STORE_FAST x     []          take it off → file that arrow in locker x
+
+y = 2
+    LOAD_CONST 2     [→2]
+    STORE_FAST y     []          → file the arrow in locker y
+
+z = x + 5
+    LOAD_FAST  x     [→1]        COPY x's arrow onto the table (locker x still keeps it)
+    LOAD_CONST 5     [→1, →5]
+    BINARY_OP  +     [→6]        pop two arrows, add the objects, push an arrow to the result 6
+    STORE_FAST z     []          → file the arrow in locker z</code></pre>
+<p>Two things to take away:</p>
+<ol type="1">
+<li><strong><code>=</code> becomes a <code>STORE</code>, and <code>STORE</code> empties the table.</strong> It lifts the top arrow off the table and files it into a named locker. So the stack never carries leftovers from the previous line — each statement gets a clean table.</li>
+<li><strong><code>LOAD_FAST</code> copies the <em>arrow</em>, not the object.</strong> Loading <code>x</code> copies <code>x</code>’s reference onto the table; locker <code>x</code> keeps pointing at the same object. That’s why the same <code>x</code> can be reused again and again (<code>z = x + 5</code>, then <code>s = y + x</code>, then <code>r = z + x</code>) — and it’s also why two names can end up pointing at the <em>very same</em> object. Hold that thought: it is the whole basis of the aliasing you’ll meet in <strong>Names are references, not boxes</strong>.</li>
+</ol>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>What the operand stack does and does not hold
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>References (arrows) to objects</strong> visit the stack — copied there by <code>LOAD_FAST</code> (from a slot) and <code>LOAD_CONST</code> (for a constant).</li>
+<li>The <strong>object itself never moves onto the stack</strong> — only its address does. Copying an arrow does not copy the object.</li>
+<li>The variable’s <strong>name / home slot</strong> never goes on the stack either — it stays in the frame’s locals.</li>
+</ul>
+<p>This is the seed of a bigger idea: a variable is a <em>name pointing at an object</em>, not a box holding one. We make that explicit in <strong>Names are references, not boxes</strong>.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>A common mistake
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The operand stack is <strong>not</strong> “only the numbers next to a <code>+</code>.” Even <code>x = 1</code>, with no operator at all, puts a reference on the stack for a moment. Anything an instruction needs — a reference from a variable, a constant, a function argument, a return value — lands on the stack first. The operator (when there is one) then reads its inputs from the table.</p>
+<p>Remember: <strong>operand = a thing an instruction operates on.</strong> That is <em>everything</em>, not just arithmetic.</p>
+</div>
+</div>
+<p>This “put on top / take off the top” rhythm <em>is</em> how the interpreter runs your code. You almost never deal with this pile directly, but it’s worth knowing it’s there — because the <strong>call stack</strong> in the next section behaves the same way: function calls are stacked up and removed in the same top-first order (last in, first out).</p>
+</section>
+</section>
+<section id="the-call-stack-one-frame-per-function-call" class="level2" data-number="1.3">
+<h2 data-number="1.3" class="anchored" data-anchor-id="the-call-stack-one-frame-per-function-call"><span class="header-section-number">1.3</span> The call stack — one frame per function call</h2>
+<p>When your code <strong>calls a function</strong>, the interpreter creates a <strong>frame</strong>: a small workspace holding that call’s <strong>local variables</strong>, its operand stack, and a pointer to <em>where to return</em> when it finishes. Frames are stacked: calling a function pushes a new frame on top; returning pops it off. This <strong>call stack</strong> is why a traceback reads the way it does — it’s literally a printout of the frames currently stacked up.</p>
+<p>Let’s watch the stack grow and shrink:</p>
+<div id="501edc5c" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> inspect</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> depth():</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># how many frames are currently on the call stack?</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">len</span>(inspect.stack())</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> outer():</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  in outer():        stack depth = </span><span class="sc">{</span>depth()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    inner()</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  back in outer():   stack depth = </span><span class="sc">{</span>depth()<span class="sc">}</span><span class="ss">  (inner's frame popped)"</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> inner():</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  in inner():        stack depth = </span><span class="sc">{</span>depth()<span class="sc">}</span><span class="ss">  (outer's frame still below)"</span>)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"at module level:   stack depth = </span><span class="sc">{</span>depth()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>outer()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>at module level:   stack depth = 23
+  in outer():        stack depth = 24
+  in inner():        stack depth = 25  (outer's frame still below)
+  back in outer():   stack depth = 24  (inner's frame popped)</code></pre>
+</div>
+</div>
+<p>Each call <strong>pushes</strong> a frame (depth goes up); each <code>return</code> <strong>pops</strong> it (depth goes back down). The local variables in a frame — like <code>total</code> in §1 — exist only while that frame is on the stack; when the function returns, the frame is discarded and its locals vanish. <em>(This is the per-thread “stack” you’ll meet again in the threading chapters: each thread gets its own call stack.)</em></p>
+<p><strong>See it happen, step by step.</strong> The widget below is <a href="https://pythontutor.com">Python Tutor</a> — press <strong>Forward</strong> to advance one line at a time and watch frames get pushed onto the stack (each with its own locals) and popped off on <code>return</code>. Notice how <code>inner</code>’s frame sits <em>on top of</em> <code>outer</code>’s while it runs, then disappears the moment it returns:</p>
+<div id="fig-call-stack" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-call-stack-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<iframe width="800" height="500" frameborder="0" src="https://pythontutor.com/iframe-embed.html#code=def%20inner%28n%29%3A%0A%20%20%20%20squared%20%3D%20n%20%2A%20n%0A%20%20%20%20return%20squared%0A%0Adef%20outer%28n%29%3A%0A%20%20%20%20plus_one%20%3D%20n%20%2B%201%0A%20%20%20%20result%20%3D%20inner%28plus_one%29%20%20%20%23%20pushes%20inner%27s%20frame%20on%20top%20of%20outer%27s%0A%20%20%20%20return%20result%0A%0Aanswer%20%3D%20outer%283%29%20%20%20%20%20%20%20%20%20%20%20%20%20%20%23%20module%20frame%20calls%20outer%0A&amp;codeDivHeight=400&amp;codeDivWidth=350&amp;cumulative=false&amp;curInstr=0&amp;heapPrimitives=nevernest&amp;origin=opt-frontend.js&amp;py=3&amp;rawInputLstJSON=%5B%5D&amp;textReferences=false">
+</iframe>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-call-stack-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.2: Frames pushing and popping as <code>outer(3)</code> calls <code>inner(4)</code>. If the widget doesn’t load, open the <a href="https://pythontutor.com/visualize.html#code=def%20inner%28n%29%3A%0A%20%20%20%20squared%20%3D%20n%20%2A%20n%0A%20%20%20%20return%20squared%0A%0Adef%20outer%28n%29%3A%0A%20%20%20%20plus_one%20%3D%20n%20%2B%201%0A%20%20%20%20result%20%3D%20inner%28plus_one%29%20%20%20%23%20pushes%20inner%27s%20frame%20on%20top%20of%20outer%27s%0A%20%20%20%20return%20result%0A%0Aanswer%20%3D%20outer%283%29%20%20%20%20%20%20%20%20%20%20%20%20%20%20%23%20module%20frame%20calls%20outer%0A&amp;cumulative=false&amp;curInstr=0&amp;heapPrimitives=nevernest&amp;py=3&amp;rawInputLstJSON=%5B%5D&amp;textReferences=false">same visualization on pythontutor.com</a>.
+</figcaption>
+</figure>
+</div>
+<p>Because the stack is finite, infinite recursion doesn’t run forever — it hits a guard rail:</p>
+<div id="da30b2d9" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sys</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Python's recursion limit: </span><span class="sc">{</span>sys<span class="sc">.</span>getrecursionlimit()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> runaway(n<span class="op">=</span><span class="dv">0</span>):</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> runaway(n <span class="op">+</span> <span class="dv">1</span>)        <span class="co"># never stops calling deeper...</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    runaway()</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">RecursionError</span> <span class="im">as</span> e:</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"caught: </span><span class="sc">{</span><span class="bu">type</span>(e)<span class="sc">.</span><span class="va">__name__</span><span class="sc">}</span><span class="ss"> — the call stack hit its maximum depth"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Python's recursion limit: 3000
+caught: RecursionError — the call stack hit its maximum depth</code></pre>
+</div>
+</div>
+<p><code>RecursionError</code> is the interpreter refusing to push another frame past the limit — a deliberate cap so a runaway recursion can’t exhaust memory and crash the process.</p>
+</section>
+<section id="the-heap-everything-is-an-object-living-there" class="level2" data-number="1.4">
+<h2 data-number="1.4" class="anchored" data-anchor-id="the-heap-everything-is-an-object-living-there"><span class="header-section-number">1.4</span> The heap — everything is an object living there</h2>
+<p>Here’s the claim that reframes how you read Python: <strong>everything is an object, and every object lives on the heap.</strong> Not just lists and dicts — integers, strings, functions, classes, even modules are objects on the heap, each with an identity, a type, and a value.</p>
+<div id="6b557b4a" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> greet():</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"hi"</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Widget:</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> thing <span class="kw">in</span> (<span class="dv">42</span>, <span class="st">"hello"</span>, [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>], greet, Widget):</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># id() = the object's address/identity on the heap; type() = what it is</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  id=</span><span class="sc">{</span><span class="bu">id</span>(thing)<span class="sc">:&lt;18}</span><span class="ss"> type=</span><span class="sc">{</span><span class="bu">type</span>(thing)<span class="sc">.</span><span class="va">__name__</span><span class="sc">:&lt;10}</span><span class="ss"> value=</span><span class="sc">{</span>thing<span class="sc">!r}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  id=11757000           type=int        value=42
+  id=139032209265632    type=str        value='hello'
+  id=139032195047680    type=list       value=[1, 2, 3]
+  id=139032194932448    type=function   value=&lt;function greet at 0x7e72f4975ee0&gt;
+  id=640794032          type=type       value=&lt;class '__main__.Widget'&gt;</code></pre>
+</div>
+</div>
+<p>Every one of them — including the function <code>greet</code> and the class <code>Widget</code> — has an <code>id()</code> (its identity, effectively its address on the heap) and a <code>type()</code>. That uniformity is why you can put a function in a list, pass a class as an argument, or store anything in a dict: they’re all just objects with an address.</p>
+</section>
+<section id="names-are-references-not-boxes" class="level2" data-number="1.5">
+<h2 data-number="1.5" class="anchored" data-anchor-id="names-are-references-not-boxes"><span class="header-section-number">1.5</span> Names are references, not boxes</h2>
+<p>This is the single most important idea in Python’s model, and the source of more bugs than any other misunderstanding. A <strong>variable is not a box that holds a value.</strong> A variable is a <strong>name</strong> that <em>points to</em> an object on the heap. Assignment binds a name to an object; it does <strong>not</strong> copy the object.</p>
+<p>So <code>b = a</code> makes <code>b</code> point to the <em>same</em> object <code>a</code> points to — two names, one object:</p>
+<div id="a4a9bc90" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>a <span class="op">=</span> [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> a                      <span class="co"># NOT a copy — b now points to the SAME list object</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>b.append(<span class="dv">4</span>)                <span class="co"># mutate the one object, through the name b</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"a = </span><span class="sc">{</span>a<span class="sc">}</span><span class="ss">"</span>)          <span class="co"># a sees it too — same object!</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"b = </span><span class="sc">{</span>b<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"same object? a is b → </span><span class="sc">{</span>a <span class="kw">is</span> b<span class="sc">}</span><span class="ss">   (id a=</span><span class="sc">{</span><span class="bu">id</span>(a)<span class="sc">}</span><span class="ss">, id b=</span><span class="sc">{</span><span class="bu">id</span>(b)<span class="sc">}</span><span class="ss">)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>a = [1, 2, 3, 4]
+b = [1, 2, 3, 4]
+same object? a is b → True   (id a=139032195124224, id b=139032195124224)</code></pre>
+</div>
+</div>
+<p><code>a</code> changed because there was only ever <strong>one list</strong>; <code>a</code> and <code>b</code> are two arrows to it. Mutating through one name is visible through every name. To get an independent copy you must <em>ask</em> for one (<code>b = a.copy()</code>).</p>
+<p>This also pins down two operators people confuse:</p>
+<ul>
+<li><strong><code>is</code></strong> — <em>same object?</em> (do these two names point to the identical heap object — same <code>id()</code>?)</li>
+<li><strong><code>==</code></strong> — <em>equal value?</em> (do these two objects have the same contents?)</li>
+</ul>
+<div id="3b72010a" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>]</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>]              <span class="co"># a SEPARATE list with equal contents</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> x                      <span class="co"># the SAME list as x</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"x == y → </span><span class="sc">{</span>x <span class="op">==</span> y<span class="sc">}</span><span class="ss">   (equal contents)"</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"x is y → </span><span class="sc">{</span>x <span class="kw">is</span> y<span class="sc">}</span><span class="ss">   (but different objects)"</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"x is z → </span><span class="sc">{</span>x <span class="kw">is</span> z<span class="sc">}</span><span class="ss">   (z is literally x)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>x == y → True   (equal contents)
+x is y → False   (but different objects)
+x is z → True   (z is literally x)</code></pre>
+</div>
+</div>
+<p><strong>But watch the same <code>is</code> test flip for small integers:</strong></p>
+<div id="9599d106" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>m <span class="op">=</span> <span class="dv">256</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="dv">256</span>                    <span class="co"># a SEPARATE assignment, yet...</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"256:  m is n → </span><span class="sc">{</span>m <span class="kw">is</span> n<span class="sc">}</span><span class="ss">   (the SAME object — small ints are cached)"</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> <span class="dv">257</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>q <span class="op">=</span> <span class="bu">int</span>(<span class="st">"257"</span>)             <span class="co"># built at runtime, so not the cached object</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"257:  p is q → </span><span class="sc">{</span>p <span class="kw">is</span> q<span class="sc">}</span><span class="ss">   (a FRESH object — outside the cache)"</span>)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"257:  p == q → </span><span class="sc">{</span>p <span class="op">==</span> q<span class="sc">}</span><span class="ss">   (value is still equal, of course)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>256:  m is n → True   (the SAME object — small ints are cached)
+257:  p is q → False   (a FRESH object — outside the cache)
+257:  p == q → True   (value is still equal, of course)</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Why <code>q = int("257")</code> and not just <code>q = 257</code>?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>If you write <code>p = 257</code> and <code>q = 257</code> on consecutive lines <strong>in a script</strong> and run it, Python may well print <code>p is q → True</code>. That is <strong>not</strong> the small-int cache reaching up to 257. It’s a <em>different</em> mechanism: when the compiler turns one code block (a module or a function body) into bytecode, it <strong>folds identical constants</strong> into a single shared object to save space — so both <code>257</code> literals become the same object <em>within that block</em>.</p>
+<p>Writing <code>q = int("257")</code> builds the integer <strong>at runtime</strong> instead, sidestepping the compiler’s constant pool and revealing the true runtime behaviour: 257 is not cached, so it’s a fresh object.</p>
+<p>So there are <strong>two</strong> separate reuse mechanisms, easy to confuse:</p>
+<ul>
+<li><strong>Small-int cache</strong> (runtime, <code>−5…256</code>) — reuse guaranteed <em>everywhere</em>, across separate statements.</li>
+<li><strong>Constant folding</strong> (compile time) — reuse of <em>identical literals inside one code block only</em>.</li>
+</ul>
+</div>
+</div>
+<p>Two separate <code>256</code>s are the <strong>same</strong> object, but two equal lists never are. The reason is <strong>mutability</strong> — and it’s the single rule behind all of this:</p>
+<ul>
+<li>A <strong>list is mutable</strong> — you can change it in place. If Python let <code>[1, 2, 3]</code> and <code>[1, 2, 3]</code> secretly share one object, mutating one would corrupt the other. So each list literal <strong>must</strong> be a fresh object. (That’s the <code>b = a</code> aliasing trap above, seen from the other side: separate literals <em>avoid</em> sharing; <code>b = a</code> deliberately <em>opts into</em> it.)</li>
+<li>An <strong>int is immutable</strong> — nothing can ever turn <code>256</code> into another value. So it is completely <strong>safe</strong> to hand the same <code>256</code> object to a thousand names; none of them can surprise the others. CPython uses this to save memory: it pre-builds a cache of the integers <strong>−5 to 256</strong> and reuses them everywhere. Bigger ints like <code>257</code> aren’t cached — they’re rare enough that the bookkeeping wouldn’t pay off.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Mutable — <code>list</code>, <code>dict</code>, <code>set</code></th>
+<th>Immutable — <code>int</code>, <code>str</code>, <code>tuple</code>, <code>bytes</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Can two names safely share one object?</td>
+<td><strong>No</strong> — a change through one name is seen by all (aliasing)</td>
+<td><strong>Yes</strong> — nothing can change it, so sharing is invisible</td>
+</tr>
+<tr class="even">
+<td>So two equal-but-separate values are…</td>
+<td><strong>different objects</strong> → <code>is</code> is <code>False</code></td>
+<td><strong>may be the same object</strong> → <code>is</code> can be <code>True</code> (if cached)</td>
+</tr>
+<tr class="odd">
+<td>What Python therefore does</td>
+<td>builds a <strong>fresh object</strong> each time</td>
+<td>is <strong>free to reuse / cache</strong> one (e.g.&nbsp;the small-int cache −5…256)</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Never use <code>is</code> to compare values
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>256 is 256</code> being <code>True</code> is a <strong>CPython optimization detail, not a language rule.</strong> Another Python (PyPy, or a future CPython) could cache a different range, and even <code>257 is 257</code> can come out <code>True</code> or <code>False</code> depending on how the code was compiled. So the moment you care about a <em>value</em>, use <code>==</code>. Reserve <code>is</code> for genuine identity checks — above all <code>x is None</code>.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: If names are just references, why doesn’t <code>y = x; y += 1</code> change <code>x</code> for integers?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Because integers are <strong>immutable</strong> — you can’t change the object <code>1000</code> into <code>1001</code>; there is no “mutate” operation for an int. So <code>y += 1</code> doesn’t modify the object <code>y</code> points to — it computes a <em>new</em> int object and <strong>rebinds</strong> <code>y</code> to it, leaving <code>x</code> pointing at the original. With a <em>mutable</em> object like a list, <code>b.append(4)</code> truly mutates the shared object, so every name sees it; with an <em>immutable</em> one, any “change” creates a new object and only rebinds the one name.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> <span class="dv">1000</span><span class="op">;</span> y <span class="op">=</span> x      <span class="co"># both point to the int 1000</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>y <span class="op">+=</span> <span class="dv">1</span>               <span class="co"># makes a NEW int 1001, rebinds y; x still → 1000</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="co"># vs</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>a <span class="op">=</span> [<span class="dv">1</span>]<span class="op">;</span> b <span class="op">=</span> a       <span class="co"># both point to the same list</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>b.append(<span class="dv">2</span>)          <span class="co"># mutates THE list; a sees [1, 2] too</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Mutable → shared changes are visible everywhere. Immutable → “changes” make new objects and only move one name.</strong> This distinction is the whole reason threads can corrupt a shared <em>list</em> but not a shared <em>int</em> by accident — you’ll see it again in the race-conditions chapter.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="what-frees-memory-reference-counting-the-cyclic-gc" class="level2" data-number="1.6">
+<h2 data-number="1.6" class="anchored" data-anchor-id="what-frees-memory-reference-counting-the-cyclic-gc"><span class="header-section-number">1.6</span> What frees memory — reference counting &amp; the cyclic GC</h2>
+<p>If every object lives on the heap, what cleans them up? Python’s main mechanism is <strong>reference counting</strong>: every object keeps a count of <em>how many references point to it</em>. Bind a new name → count goes up; a name goes away (reassigned, <code>del</code>’d, or its frame pops) → count goes down. <strong>When the count hits zero, nothing can reach the object, so it’s freed immediately.</strong></p>
+<div id="a1c1ec24" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sys</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>obj <span class="op">=</span> [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>]</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="co"># getrefcount reports one MORE than you'd expect — passing obj to the function</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="co"># itself creates a temporary reference. So "2" here means "1 real reference".</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"after obj = [...]      refcount ≈ </span><span class="sc">{</span>sys<span class="sc">.</span>getrefcount(obj) <span class="op">-</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> obj                    <span class="co"># a second reference</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"after b = obj         refcount ≈ </span><span class="sc">{</span>sys<span class="sc">.</span>getrefcount(obj) <span class="op">-</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>c <span class="op">=</span> obj                    <span class="co"># a third</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"after c = obj         refcount ≈ </span><span class="sc">{</span>sys<span class="sc">.</span>getrefcount(obj) <span class="op">-</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a><span class="kw">del</span> b, c                   <span class="co"># drop two references</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"after del b, c        refcount ≈ </span><span class="sc">{</span>sys<span class="sc">.</span>getrefcount(obj) <span class="op">-</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>after obj = [...]      refcount ≈ 1
+after b = obj         refcount ≈ 2
+after c = obj         refcount ≈ 3
+after del b, c        refcount ≈ 1</code></pre>
+</div>
+</div>
+<p>The count rises as names point at the list and falls as they go away. When it would reach zero (no names left), the list’s memory is reclaimed.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>This only reads cleanly on a fresh, unshared object
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>We measured a <strong>list</strong> on purpose. Don’t repeat the experiment with a string or a small integer — you’ll get a big, confusing number instead of a clean <code>1</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>sys.getrefcount(<span class="st">"hello"</span>) <span class="op">-</span> <span class="dv">1</span>   <span class="co"># might be 15, 40, … — not 1</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>sys.getrefcount(<span class="dv">256</span>) <span class="op">-</span> <span class="dv">1</span>       <span class="co"># huge — the cached int 256 is used all over the interpreter</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Short strings that look like identifiers are <strong>interned</strong>, and small integers are <strong>cached</strong> (the previous section), so the interpreter <em>itself</em> already holds many references to them. That count is not wrong — it’s just counting all of CPython’s own uses on top of yours. To watch <em>your</em> references and nothing else, use an object no one else shares: a freshly built list, a custom class instance, or <code>object()</code>.</p>
+</div>
+</div>
+<p>Reference counting has one blind spot: <strong>reference cycles.</strong> If object A points to B and B points back to A, their counts never reach zero even when <em>nothing else</em> references them — they keep each other alive. For that, CPython runs a separate <strong>cyclic garbage collector</strong> that periodically finds and frees unreachable cycles:</p>
+<div id="81ca53a8" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> gc</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Node:</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="co"># build a cycle: each node references the other</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>a <span class="op">=</span> Node()<span class="op">;</span> b <span class="op">=</span> Node()</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>a.partner <span class="op">=</span> b</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>b.partner <span class="op">=</span> a</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>gc.collect()                       <span class="co"># clear the slate</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a><span class="kw">del</span> a, b                           <span class="co"># drop our only outside references...</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a><span class="co"># ...but a&lt;-&gt;b still reference EACH OTHER, so refcounting alone can't free them.</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>freed <span class="op">=</span> gc.collect()               <span class="co"># the cyclic GC finds and reclaims the cycle</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"objects reclaimed by the cyclic GC: </span><span class="sc">{</span>freed<span class="sc">}</span><span class="ss">  (the unreachable cycle)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>objects reclaimed by the cyclic GC: 2  (the unreachable cycle)</code></pre>
+</div>
+</div>
+<p>So Python’s memory management is <strong>two systems working together</strong>: reference counting frees most objects the instant they’re unreachable, and the cyclic GC sweeps up the cycles refcounting can’t. You’ll cash this in during the threading chapters: every thread shares the one <strong>heap</strong>, so the reference counts on shared objects are exactly what the <strong>GIL</strong> protects from corruption.</p>
+</section>
+<section id="qa-from-the-field" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="qa-from-the-field">Q&amp;A from the field</h2>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: Where do <em>global</em> variables and my objects live vs.&nbsp;local variables?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>A <strong>local</strong> variable is a name stored in the current <strong>frame</strong> on the call stack — it exists only while that function call is running, and disappears when the frame pops. A <strong>global</strong> (module-level) name lives in the module’s namespace, which persists for the program’s life. But here’s the key point that confuses people: in <em>both</em> cases the name is just a reference — the <strong>object it points to lives on the heap</strong> either way. The stack/globals hold <em>names</em>; the heap holds <em>objects</em>. So “the list is local” really means “the <em>name</em> is local; the list object is on the heap, and it’s freed when no name (local or global) references it anymore.” This is precisely why, in the threading chapters, each thread has its <strong>own stack</strong> (its own locals) but they all <strong>share the heap</strong> (the same objects) — the danger is always the shared heap, never the private stack.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: Why does <code>sys.getrefcount(x)</code> always look one too high?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Because calling <code>getrefcount(x)</code> <em>passes</em> <code>x</code> as an argument, which binds it to the function’s parameter — a temporary extra reference that exists for the duration of the call. So the number you get is always one more than the references in your own code, which is why every example above subtracts 1. It’s not a bug; it’s the reference model being perfectly consistent — even the act of <em>asking</em> about an object creates a reference to it.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: Is this how <em>all</em> Python works, or just CPython?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>This describes <strong>CPython</strong> — the reference implementation you almost certainly run (<code>python.org</code>’s Python). The <em>language</em> (bytecode model, stack/heap, names-as-references, “everything is an object”) is universal, but two details are CPython-specific: <strong>reference counting</strong> (other implementations use different garbage collectors) and the exact bytecode. <strong>PyPy</strong> uses a JIT compiler and a tracing garbage collector (no reference counting), <strong>Jython</strong> runs on the JVM, <strong>GraalPy</strong> on GraalVM. They all honor the same <em>semantics</em> — your program behaves the same — but the <em>mechanism</em> underneath differs. When this book says “the GIL” or “reference counting,” it means CPython; the conceptual model (stack, heap, references) holds everywhere.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercises" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h2>
+<section id="exercise-1-read-your-own-bytecode" class="level3" data-number="1.6.1">
+<h3 data-number="1.6.1" class="anchored" data-anchor-id="exercise-1-read-your-own-bytecode"><span class="header-section-number">1.6.1</span> Exercise 1: Read your own bytecode</h3>
+<p><strong>Task.</strong> Write a function that loops over a list and sums it, and <code>dis.dis</code> it. Identify which bytecodes implement the loop (look for <code>FOR_ITER</code> and a jump back). Then disassemble a function using a list comprehension instead and compare.</p>
+<div id="c1d005f1" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-2-prove-the-aliasing-trap-and-fix-it" class="level3" data-number="1.6.2">
+<h3 data-number="1.6.2" class="anchored" data-anchor-id="exercise-2-prove-the-aliasing-trap-and-fix-it"><span class="header-section-number">1.6.2</span> Exercise 2: Prove the aliasing trap (and fix it)</h3>
+<p><strong>Task.</strong> Write a function <code>add_item(lst, x)</code> that appends <code>x</code> to <code>lst</code> and returns it. Call it with the same list twice and show the list grew both times (shared reference). Then write a <em>non-mutating</em> version that returns a new list and leaves the caller’s list untouched. Use <code>is</code> to prove the second version returns a different object.</p>
+<div id="0f9ffbbe" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-3-watch-a-reference-count-change" class="level3" data-number="1.6.3">
+<h3 data-number="1.6.3" class="anchored" data-anchor-id="exercise-3-watch-a-reference-count-change"><span class="header-section-number">1.6.3</span> Exercise 3: Watch a reference count change</h3>
+<p><strong>Task.</strong> Create a fresh object, then write a loop that appends it to a list 5 times, printing <code>sys.getrefcount</code> after each append. Then <code>clear()</code> the list and show the count drops back. Explain why each append raised the count.</p>
+<p><strong>Hint.</strong> Remember the <code>-1</code> for the temporary reference <code>getrefcount</code> itself creates.</p>
+<div id="62965fbd" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-4-make-a-cycle-the-refcounter-cant-free" class="level3" data-number="1.6.4">
+<h3 data-number="1.6.4" class="anchored" data-anchor-id="exercise-4-make-a-cycle-the-refcounter-cant-free"><span class="header-section-number">1.6.4</span> Exercise 4: Make a cycle the refcounter can’t free</h3>
+<p><strong>Task.</strong> Build two objects that reference each other, drop all external references, and confirm that the cycle is only reclaimed by the cyclic GC, not by reference counting alone.</p>
+<p><strong>Hint.</strong> To <em>see</em> exactly when the objects die, give the class a <code>__del__</code> destructor that prints a message, and turn off automatic collection first so reference counting is the only thing that could free them:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> gc</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Node:</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, name):</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.name <span class="op">=</span> name</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__del__</span>(<span class="va">self</span>):</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"Node </span><span class="sc">{</span><span class="va">self</span><span class="sc">.</span>name<span class="sc">}</span><span class="ss"> destroyed!"</span>)</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>gc.disable()</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Create two Nodes and link them in a cycle (a.partner = b; b.partner = a).</span></span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. del both names. Does "destroyed!" print? (If not, refcounting alone failed.)</span></span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Run gc.collect() by hand. Does "destroyed!" print now?</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="37c851ac" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="where-this-fits" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="where-this-fits">Where this fits</h2>
+<p>You now have the model the rest of the book assumes: source is <strong>compiled to bytecode</strong>, an <strong>interpreter loop</strong> runs it on a stack machine, function calls push <strong>frames</strong> onto a <strong>call stack</strong>, every value is an <strong>object on the heap</strong>, <strong>names are references</strong> to those objects (so assignment shares, it doesn’t copy), and memory is reclaimed by <strong>reference counting plus a cyclic GC</strong>.</p>
+<p>Three threads of the book pull directly on this foundation:</p>
+<ul>
+<li><strong>Networking</strong> moves <em>bytes</em> between programs — and you’ll serialize objects to bytes and back, which only makes sense once you know objects live on the heap and names just point at them.</li>
+<li><strong>Concurrency</strong> is where the <strong>stack/heap split becomes critical</strong>: each thread gets its <em>own</em> call stack (its own frames and locals) but they all <em>share the one heap</em> — so two threads mutating the same heap object is the race condition, and the “names are references, mutation is shared” rule from §5 is exactly why it’s dangerous.</li>
+<li><strong>The GIL</strong>, when we reach it, is a CPython mechanism that exists in large part to make <strong>reference counting</strong> thread-safe — a detail that will mean something to you now that you know what reference counting <em>is</em>.</li>
+</ul>
+<p>Next we descend into how programs talk to each other over the network; later, we come back to this stack and heap to build threads on top of them.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../index.html" class="pagination-link" aria-label="Preface">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Preface</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../socket/01_networking_handson.html" class="pagination-link" aria-label="Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example">
+        <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Advanced Python Programming</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with Quarto</p>
+</div>
+  </div>
+</footer>
+<script>videojs(video_shortcode_videojs_video1);</script>
+
+
+
+
+</body></html>

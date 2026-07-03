@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>3&nbsp; Socket Basics — what’s really happening when two programs talk – Advanced Python Programming</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../socket/03_websockets_and_socketio.html" rel="next">
+<link href="../socket/01_networking_handson.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-d5e79adbea592b198364091c1ec751c3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<meta name="mermaid-theme" content="default">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar docked quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../socket/01_networking_handson.html">Networking Fundamentals</a></li><li class="breadcrumb-item"><a href="../socket/02_socket_basics.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Advanced Python Programming</a> 
+        <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Python Foundations</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundations/01_how_python_runs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Networking Fundamentals</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/01_networking_handson.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/02_socket_basics.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/03_websockets_and_socketio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/04_python_concurrency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Python Concurrency — threads, processes, and the async event loop</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/05_websocket_programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">WebSocket Programming — build it, run it, watch it push</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking in Admach</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/06_admach_sockets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Sockets in Admach — applying the basics to the real inspection system</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/07_admach_realtime_architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Admach Real-Time Architecture — what the system <em>should</em> look like</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Concurrency — Threads in Depth</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/01_what_is_a_thread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/02_thread_class_and_workers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/03_race_conditions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/04_lock_and_rlock.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#a-short-history" id="toc-a-short-history" class="nav-link active" data-scroll-target="#a-short-history"><span class="header-section-number">3.1</span> A short history</a></li>
+  <li><a href="#first-principles-what-is-a-socket" id="toc-first-principles-what-is-a-socket" class="nav-link" data-scroll-target="#first-principles-what-is-a-socket"><span class="header-section-number">3.2</span> First principles — what <em>is</em> a socket?</a>
+  <ul class="collapse">
+  <li><a href="#a-socket-is-a-file" id="toc-a-socket-is-a-file" class="nav-link" data-scroll-target="#a-socket-is-a-file"><span class="header-section-number">3.2.1</span> A socket is a file</a></li>
+  <li><a href="#what-identifies-a-socket-machine-program" id="toc-what-identifies-a-socket-machine-program" class="nav-link" data-scroll-target="#what-identifies-a-socket-machine-program"><span class="header-section-number">3.2.2</span> What identifies a socket: machine + program</a></li>
+  <li><a href="#where-the-socket-sits-the-one-layer-diagram" id="toc-where-the-socket-sits-the-one-layer-diagram" class="nav-link" data-scroll-target="#where-the-socket-sits-the-one-layer-diagram"><span class="header-section-number">3.2.3</span> Where the socket sits — the one layer diagram</a></li>
+  </ul></li>
+  <li><a href="#the-intuition" id="toc-the-intuition" class="nav-link" data-scroll-target="#the-intuition"><span class="header-section-number">3.3</span> The intuition</a>
+  <ul class="collapse">
+  <li><a href="#one-number-many-callers-why-the-line-is-never-busy" id="toc-one-number-many-callers-why-the-line-is-never-busy" class="nav-link" data-scroll-target="#one-number-many-callers-why-the-line-is-never-busy"><span class="header-section-number">3.3.1</span> One number, many callers — why the line is never “busy”</a></li>
+  <li><a href="#who-is-allowed-to-connect" id="toc-who-is-allowed-to-connect" class="nav-link" data-scroll-target="#who-is-allowed-to-connect"><span class="header-section-number">3.3.2</span> Who is allowed to connect?</a></li>
+  </ul></li>
+  <li><a href="#the-mechanics-listenbindaccept-vs-connect" id="toc-the-mechanics-listenbindaccept-vs-connect" class="nav-link" data-scroll-target="#the-mechanics-listenbindaccept-vs-connect"><span class="header-section-number">3.4</span> The mechanics — <code>listen</code>/<code>bind</code>/<code>accept</code> vs <code>connect</code></a></li>
+  <li><a href="#the-code-a-self-contained-demo-you-can-run" id="toc-the-code-a-self-contained-demo-you-can-run" class="nav-link" data-scroll-target="#the-code-a-self-contained-demo-you-can-run"><span class="header-section-number">3.5</span> The code — a self-contained demo you can run</a>
+  <ul class="collapse">
+  <li><a href="#the-servers-job-four-moves-and-why-each-is-unavoidable" id="toc-the-servers-job-four-moves-and-why-each-is-unavoidable" class="nav-link" data-scroll-target="#the-servers-job-four-moves-and-why-each-is-unavoidable"><span class="header-section-number">3.5.1</span> The server’s job — four moves, and why each is unavoidable</a></li>
+  <li><a href="#the-clients-job-two-moves" id="toc-the-clients-job-two-moves" class="nav-link" data-scroll-target="#the-clients-job-two-moves"><span class="header-section-number">3.5.2</span> The client’s job — two moves</a></li>
+  <li><a href="#the-same-workflow-as-the-code" id="toc-the-same-workflow-as-the-code" class="nav-link" data-scroll-target="#the-same-workflow-as-the-code"><span class="header-section-number">3.5.3</span> The same workflow, as the code</a></li>
+  </ul></li>
+  <li><a href="#the-visualization" id="toc-the-visualization" class="nav-link" data-scroll-target="#the-visualization"><span class="header-section-number">3.6</span> The visualization</a>
+  <ul class="collapse">
+  <li><a href="#the-connection-lifecycle-who-acts-first" id="toc-the-connection-lifecycle-who-acts-first" class="nav-link" data-scroll-target="#the-connection-lifecycle-who-acts-first"><span class="header-section-number">3.6.1</span> The connection lifecycle (who acts first)</a></li>
+  <li><a href="#one-server-many-private-calls-there-is-no-broadcast-frequency" id="toc-one-server-many-private-calls-there-is-no-broadcast-frequency" class="nav-link" data-scroll-target="#one-server-many-private-calls-there-is-no-broadcast-frequency"><span class="header-section-number">3.6.2</span> One server, many private calls (there is no broadcast frequency)</a></li>
+  </ul></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises"><span class="header-section-number">3.7</span> Exercises</a>
+  <ul class="collapse">
+  <li><a href="#exercise-1-spot-the-roles" id="toc-exercise-1-spot-the-roles" class="nav-link" data-scroll-target="#exercise-1-spot-the-roles"><span class="header-section-number">3.7.1</span> Exercise 1: Spot the roles</a></li>
+  <li><a href="#exercise-2-make-the-demo-serve-two-clients" id="toc-exercise-2-make-the-demo-serve-two-clients" class="nav-link" data-scroll-target="#exercise-2-make-the-demo-serve-two-clients"><span class="header-section-number">3.7.2</span> Exercise 2: Make the demo serve two clients</a></li>
+  <li><a href="#exercise-3-prove-the-port-changes" id="toc-exercise-3-prove-the-port-changes" class="nav-link" data-scroll-target="#exercise-3-prove-the-port-changes"><span class="header-section-number">3.7.3</span> Exercise 3: Prove the port changes</a></li>
+  </ul></li>
+  <li><a href="#where-this-fits" id="toc-where-this-fits" class="nav-link" data-scroll-target="#where-this-fits"><span class="header-section-number">3.8</span> Where this fits</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../socket/01_networking_handson.html">Networking Fundamentals</a></li><li class="breadcrumb-item"><a href="../socket/02_socket_basics.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><em>“It’s a socket — so isn’t it just a shared channel any program can tune into? And why does one side have to start before the other?”</em></p>
+</blockquote>
+<p>Those two questions hide the whole foundation of network programming: <strong>who creates a connection</strong>, <strong>whether a socket is shared or private</strong>, and <strong>which side is allowed to talk first</strong>. This chapter builds the mental model from first principles, using nothing but the standard library, so that every later chapter (WebSockets, and the real Admach system) rests on solid ground.</p>
+<p>By the end you should be able to look at any networked program and say, without hesitation, which side is the <strong>server</strong>, which side is the <strong>client</strong>, why a socket is a <em>private line</em> and not a <em>broadcast</em>, and what the operating system is actually doing underneath.</p>
+<section id="a-short-history" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="a-short-history"><span class="header-section-number">3.1</span> A short history</h2>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>▶ Where “sockets” came from (Berkeley, 1983)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Berkeley sockets (1983)</strong> — the BSD 4.2 Unix release introduced the <em>socket API</em> (<code>socket()</code>, <code>bind()</code>, <code>listen()</code>, <code>accept()</code>, <code>connect()</code>). This is still, almost unchanged, the API every language wraps today. Python’s <code>socket</code> module is a thin shell over these exact calls.</li>
+<li><strong>TCP/IP (Cerf &amp; Kahn, 1974; deployed 1983)</strong> — the reliable, ordered, connection-oriented transport that sits <em>under</em> every socket you’ll use here. “Reliable + ordered + connection-oriented” is the whole reason a socket is point-to-point and not a broadcast.</li>
+</ul>
+<p>So the foundation you’re learning is over forty years old and effectively universal: <strong>Berkeley socket → TCP → your application’s bytes.</strong> WebSockets and Socket.IO (next chapter) are newer conveniences layered on <em>top</em> of this same foundation.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="first-principles-what-is-a-socket" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="first-principles-what-is-a-socket"><span class="header-section-number">3.2</span> First principles — what <em>is</em> a socket?</h2>
+<p>Before any metaphor, it helps to know what a socket actually <em>is</em> to your computer — because the single most clarifying fact is one most tutorials skip: <strong>a socket is not a network thing. It’s an operating-system thing.</strong></p>
+<section id="a-socket-is-a-file" class="level3" data-number="3.2.1">
+<h3 data-number="3.2.1" class="anchored" data-anchor-id="a-socket-is-a-file"><span class="header-section-number">3.2.1</span> A socket is a file</h3>
+<p>On Unix (and Linux, and macOS) there is a founding idea: <strong>“everything is a file.”</strong> A real file on disk, your keyboard, the screen, a running printer — the program talks to all of them through the <em>same</em> handle: a small integer the OS hands you called a <strong>file descriptor</strong>. You <code>read()</code> bytes from it and <code>write()</code> bytes to it, and you don’t care what’s on the other end.</p>
+<p>A socket is exactly this — <strong>a file descriptor whose “other end” is a network connection instead of a disk file.</strong> When a server accepts a client, the OS gives it back an integer like <code>7</code>, and from then on, <em>sending data to that client is just writing bytes to file descriptor 7.</em> The kernel takes care of turning those bytes into network packets and getting them to the other machine.</p>
+<blockquote class="blockquote">
+<p><strong>A socket is a file you write bytes into, and they come out on another program — possibly on another computer.</strong> That’s the whole abstraction. The network is hidden behind the same <code>read</code>/<code>write</code> you’d use on a text file.</p>
+</blockquote>
+<p>This one fact quietly answers a question that returns again and again: <em>“why can’t some other process just send to this client?”</em> Because a file descriptor is a number that <strong>only means something inside the process that owns it.</strong> Descriptor <code>7</code> in one process is not descriptor <code>7</code> in another — each process has its own private numbering. The connection lives where the descriptor lives, and you cannot write to a descriptor another process holds. (We’ll come back to this; for now just notice the seed.)</p>
+</section>
+<section id="what-identifies-a-socket-machine-program" class="level3" data-number="3.2.2">
+<h3 data-number="3.2.2" class="anchored" data-anchor-id="what-identifies-a-socket-machine-program"><span class="header-section-number">3.2.2</span> What identifies a socket: machine + program</h3>
+<p>If a socket is one end of a connection, how does the network know <em>which</em> socket on <em>which</em> machine to deliver bytes to? Two numbers, stacked:</p>
+<pre><code>   203.0.113.7        :        5004
+  ┌──────────────┐         ┌──────────────┐
+  │  IP address  │         │     port     │
+  │ WHICH machine│         │ WHICH program│
+  │  on the net  │         │ on that machine│
+  └──────────────┘         └──────────────┘</code></pre>
+<ul>
+<li>The <strong>IP address</strong> identifies <em>one machine</em> on the network — like a building’s street address. Every computer that can be reached has one.</li>
+<li>The <strong>port</strong> identifies <em>one program</em> on that machine — like an apartment number inside the building. (If “port” is new, the <a href="../socket/01_networking_handson.html">networking chapter</a> defines it from scratch — a number 0–65535 the OS uses to route arriving data to the right program; web servers hold <code>443</code>, Postgres <code>5432</code>, SSH <code>22</code>.)</li>
+</ul>
+<p>So <code>203.0.113.7:5004</code> means “the program holding port 5004 in the machine at 203.0.113.7.” That <code>address:port</code> pair is what you see in every socket program — <code>('0.0.0.0', 5004)</code> on a server, <code>"http://hostname:5004"</code> on a client.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ The full ID is actually <em>five</em> numbers, not two — and why that matters
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><code>address:port</code> names one <em>endpoint</em>, but a live <em>connection</em> has two endpoints — yours and theirs. The OS actually identifies each connection by a <strong>5-tuple</strong>:</p>
+<pre><code>( protocol , local IP , local port , remote IP , remote port )
+   TCP        your side               their side</code></pre>
+<p>This is the detail that explains how one server port serves thousands of clients at once. The server’s side is always the same (<code>TCP, 203.0.113.7, 5004</code>), but every client brings a <em>different</em> remote IP+port — so every connection is a distinct 5-tuple, and the kernel keeps them perfectly separate even though they all share port <code>5004</code>. The “one number, many callers” section below is this fact told as a story; here’s the machinery underneath it.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="where-the-socket-sits-the-one-layer-diagram" class="level3" data-number="3.2.3">
+<h3 data-number="3.2.3" class="anchored" data-anchor-id="where-the-socket-sits-the-one-layer-diagram"><span class="header-section-number">3.2.3</span> Where the socket sits — the one layer diagram</h3>
+<p>A socket is the <strong>doorway between your program and the network</strong>. Above it is your code; below it are the layers that actually move bytes across the wire. You only ever touch the doorway — the layers below are the OS’s job:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart TB
+    APP["&lt;b&gt;Your program&lt;/b&gt;&lt;br/&gt;send(data) / recv()"]
+    SOCK["&lt;b&gt;SOCKET&lt;/b&gt; — the API you call&lt;br/&gt;send() / recv() on a file descriptor&lt;br/&gt;&lt;i&gt;(this is the only layer you write code against)&lt;/i&gt;"]
+    TCP["&lt;b&gt;TCP&lt;/b&gt; (transport)&lt;br/&gt;reliable, ordered, private byte-stream&lt;br/&gt;retransmits lost data, puts packets back in order"]
+    IP["&lt;b&gt;IP&lt;/b&gt; (network)&lt;br/&gt;addressing + routing&lt;br/&gt;'get this packet to machine 203.0.113.7'"]
+    WIRE["&lt;b&gt;Link / physical&lt;/b&gt;&lt;br/&gt;Ethernet, Wi-Fi — actual bits on the wire"]
+    APP --&gt; SOCK --&gt; TCP --&gt; IP --&gt; WIRE
+    classDef api fill:#2196F3,color:#fff;
+    classDef os fill:#607D8B,color:#fff;
+    class SOCK api;
+    class TCP,IP,WIRE os;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Two things to take from this diagram, and then we move on — this is as deep into networking as the chapter goes:</p>
+<ol type="1">
+<li><strong>The socket is the boundary.</strong> Everything above it (your <code>send</code>, your <code>recv</code>) is your code. Everything below it (TCP retransmits, IP routing, Ethernet) is the OS doing its job invisibly. You write to the doorway; the OS carries the bytes the rest of the way.</li>
+<li><strong>TCP is the layer that gives the socket its “phone-call” personality.</strong> It’s TCP — not the socket itself — that makes the connection <em>reliable</em> (lost data is resent), <em>ordered</em> (bytes arrive in the order sent), and <em>private</em> (a connection between exactly two endpoints). The alternative transport, <strong>UDP</strong>, drops all three guarantees in exchange for lower latency — that’s the “radio broadcast” you’ll meet in a moment.</li>
+</ol>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Where the layers below the socket live
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The OSI 7 layers, MAC addresses, routing, NAT, DNS, subnet masks — they’re all <em>real</em>, and they all sit <strong>below</strong> the socket, where the OS handles them for you. You don’t need them to follow this chapter: the three ideas above — <strong>socket = file descriptor</strong>, <strong>address = machine + port = program</strong>, and <strong>TCP gives you a reliable private stream</strong> — are the entire foundation here, and everything that follows builds only on those.</p>
+<p>But if you <em>want</em> the floor below the socket made concrete — to see your own IP, MAC, subnet, and DNS on a real machine, and understand why the Admach rig has a <code>192.168.x.x</code> address nothing outside the plant can reach — that’s exactly what the <a href="../socket/01_networking_handson.html">previous chapter, <em>Networking, Hands-On</em></a>, is for. It’s optional for the socket story, but it’s the chapter a joining engineer should read first.</p>
+</div>
+</div>
+<p>With that floor under us, the telephone metaphor stops being an analogy and becomes almost a literal description.</p>
+</section>
+</section>
+<section id="the-intuition" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="the-intuition"><span class="header-section-number">3.3</span> The intuition</h2>
+<p>A <strong>socket</strong> is best thought of as <strong>one end of a telephone call</strong>, not a radio station.</p>
+<p>A radio station <em>broadcasts</em>: one transmitter, and anyone with a receiver tuned to the frequency hears it. Nobody “connects” to a radio station; the station doesn’t even know who is listening.</p>
+<p>A telephone call is the opposite. It is a <strong>private, two-way line between exactly two handsets</strong>. To make it happen, the roles are asymmetric:</p>
+<ul>
+<li>One side <strong>waits by the phone</strong> with a known number, ready to pick up. (This is the <strong>server</strong>.)</li>
+<li>The other side <strong>dials that number</strong> to start the call. (This is the <strong>client</strong>.)</li>
+</ul>
+<p>A socket is one handset of one such call. The key consequences fall straight out of the telephone picture:</p>
+<ol type="1">
+<li><strong>Somebody has to be waiting at a known number first.</strong> You can’t dial a phone that isn’t plugged in. The server must be listening <em>before</em> the client connects.</li>
+<li><strong>The client always initiates.</strong> The server never “dials out” to a client it has never heard from. It can only pick up calls that come <em>in</em>.</li>
+<li><strong>Each call is private.</strong> If five people phone the same help desk, there are five separate calls — not one shared line everyone is on. The help desk operator holds five handsets.</li>
+</ol>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>The “socket = broadcast” mistake
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A socket is <strong>not</strong> a broadcast and <strong>not</strong> a shared channel multiple clients tune into.</p>
+<p>When three clients connect, you do <strong>not</strong> get one shared line. You get <strong>three separate private calls</strong>, and the server is holding all three handsets. “Send to all clients” is the server <strong>looping over the handsets it holds and saying the same thing into each one</strong> — not putting a signal on a shared frequency.</p>
+<p>Keep the telephone picture: there is no frequency. There are only private calls, and one busy operator holding all of them.</p>
+</div>
+</div>
+<section id="one-number-many-callers-why-the-line-is-never-busy" class="level3" data-number="3.3.1">
+<h3 data-number="3.3.1" class="anchored" data-anchor-id="one-number-many-callers-why-the-line-is-never-busy"><span class="header-section-number">3.3.1</span> One number, many callers — why the line is never “busy”</h3>
+<p>If two clients both “dial” <code>:5004</code>, you might expect the second one to get a <strong>busy signal</strong>, the way a home phone is occupied once the first call connects. That is <strong>not</strong> what happens. Both connect at the same instant, and the server holds <strong>two separate lines</strong>.</p>
+<p>Why? Because <code>:5004</code> is not a <em>home phone</em> — it’s the <strong>published number of a switchboard</strong>. A switchboard’s number is never “in use”: its whole job is to keep receiving new calls and route each to its own private extension. The operator never ties up the main number talking on a call; they hand each caller a fresh extension and go right back to listening. Every web server works this way — one published number on port 443 serving thousands of visitors at once.</p>
+<section id="but-if-its-the-same-laptop-isnt-it-the-same-number" class="level4" data-number="3.3.1.1">
+<h4 data-number="3.3.1.1" class="anchored" data-anchor-id="but-if-its-the-same-laptop-isnt-it-the-same-number"><span class="header-section-number">3.3.1.1</span> “But if it’s the same laptop, isn’t it the same number?”</h4>
+<p>This is the natural objection, and the answer is the key idea of the whole section. Your laptop <em>does</em> have one address — but <strong>an address alone doesn’t identify a call. A call is identified by two numbers on your side, not one:</strong></p>
+<pre><code>your laptop's address   :   a port number
+   (which machine)            (which call on that machine)</code></pre>
+<p>The address says <em>which machine</em>. The port says <em>which call on that machine</em>. Here’s the part that resolves the question: <strong>your computer assigns a brand-new port to every outgoing connection, all by itself.</strong> So across two connections the address is shared, but the port is not:</p>
+<pre><code>Conn A:   laptop-address : 53517   →   server : 5004
+Conn B:   laptop-address : 53902   →   server : 5004
+              ▲ SAME                       ▲ SAME
+                        ▲ DIFFERENT — your OS picks a fresh one per call</code></pre>
+<p>So yes — the “laptop number” (the address) is identical for every connection. But the <em>changing</em> number is the <strong>port</strong>, and that’s the one the server uses to tell the calls apart. Even 50 connections from one laptop produce 50 different ports, so the server sees 50 distinguishable calls. (Your OS guarantees this: it never reuses a port for two live calls to the same place — if it somehow ran out, the connection would simply fail rather than collide.)</p>
+<p>The clean mental model:</p>
+<blockquote class="blockquote">
+<p><strong>Your laptop is an apartment building with one street address (the IP). Every call it places goes out through a different, auto-numbered door (the port).</strong> Same building, different door each time — so replies are never delivered to the wrong connection.</p>
+</blockquote>
+<p>This is the intuition behind everything that follows: one listening number can stand up <em>many</em> private lines at once, which is exactly why the server can be <strong>holding a stack of handsets and looping over them</strong> to “broadcast” — the picture from the warning above.</p>
+</section>
+</section>
+<section id="who-is-allowed-to-connect" class="level3" data-number="3.3.2">
+<h3 data-number="3.3.2" class="anchored" data-anchor-id="who-is-allowed-to-connect"><span class="header-section-number">3.3.2</span> Who is allowed to connect?</h3>
+<p>If the server doesn’t have a guest list and just accepts whoever dials in (which is exactly what we said above), a natural worry follows: <strong>who is actually allowed to connect?</strong> The honest answer surprises people: by default, <em>anyone who can reach the number</em>. The server is anonymous by design — it learns who you are only at the instant you connect, and the act of connecting doesn’t prove you’re welcome.</p>
+<p>Two separate things decide who gets in, and it helps to keep them apart:</p>
+<ol type="1">
+<li><strong>Can they even reach the number?</strong> — a <em>network</em> question. This depends on what address the server is listening on, plus any firewall in between:
+<ul>
+<li>Binding to <code>0.0.0.0</code> means <strong>“pick up on every network door this machine has”</strong> — so any computer that can route to this host on that port can dial in. If it instead listened on <code>127.0.0.1</code> (localhost), only programs <em>on the same machine</em> could connect, no matter who else knew the port.</li>
+<li>In practice, the thing standing between “the whole network” and your port is usually a <strong>firewall</strong> — not the application.</li>
+</ul></li>
+<li><strong>Are they actually authorized?</strong> — an <em>application</em> question, and a <strong>completely separate step</strong>. When <code>accept()</code> succeeds, all that happened is a pipe opened. It does <strong>not</strong> mean the caller proved who they are. Authentication (checking a token, a password) is a decision the server makes <em>after</em> picking up — like a receptionist who answers every call politely but still asks “do you have an appointment?” before putting you through.</li>
+</ol>
+<p>The trap is assuming step 1 implies step 2. <strong>Reaching the server and being allowed to use it are different things</strong>, and a server that skips step 2 will happily serve anyone who completes step 1.</p>
+</section>
+</section>
+<section id="the-mechanics-listenbindaccept-vs-connect" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="the-mechanics-listenbindaccept-vs-connect"><span class="header-section-number">3.4</span> The mechanics — <code>listen</code>/<code>bind</code>/<code>accept</code> vs <code>connect</code></h2>
+<p>Let’s make the telephone metaphor precise with the actual socket API. There are two scripts of calls — one for the side that waits, one for the side that dials.</p>
+<p><strong>The server (the side that waits):</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Call</th>
+<th>Telephone meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>socket()</code></td>
+<td>Buy a phone.</td>
+</tr>
+<tr class="even">
+<td><code>bind((host, port))</code></td>
+<td>Get assigned a phone <em>number</em>.</td>
+</tr>
+<tr class="odd">
+<td><code>listen()</code></td>
+<td>Plug it in and turn the ringer on — now calls can arrive.</td>
+</tr>
+<tr class="even">
+<td><code>accept()</code></td>
+<td>A call rings; pick it up. <strong><code>accept()</code> returns a brand-new socket</strong> dedicated to <em>this one caller</em>. The original listening socket goes back to waiting for the next ring.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The client (the side that dials):</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Call</th>
+<th>Telephone meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>socket()</code></td>
+<td>Buy a phone.</td>
+</tr>
+<tr class="even">
+<td><code>connect((host, port))</code></td>
+<td>Dial the server’s number and wait for it to pick up.</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Why <code>accept()</code> returns a <em>new</em> socket — the detail that explains everything
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>This is the detail that explains everything downstream. The server has <strong>one listening socket</strong> bound to its port — that one exists only to <em>hear new calls</em>. Every time a client dials in, <code>accept()</code> hands back a <strong>separate, fresh socket</strong> that represents <em>that specific conversation</em>.</p>
+<p>So a server with 50 connected clients holds <strong>51 sockets</strong>: 1 listening socket + 50 per-client conversation sockets. Each per-client socket is a private pipe. To send data to client #37, the server writes to socket #37 specifically.</p>
+<p>This is <em>exactly</em> why “broadcast to everyone” is a loop: the server walks its list of 50 conversation sockets and writes a copy into each. There is no single object you can write to that reaches all of them at once.</p>
+<p>And it is why <strong>a different process cannot send to client #37</strong>: socket #37 is an in-memory object (a file descriptor + buffers + protocol state) living inside the server process. Another process simply does not have that object.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="the-code-a-self-contained-demo-you-can-run" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="the-code-a-self-contained-demo-you-can-run"><span class="header-section-number">3.5</span> The code — a self-contained demo you can run</h2>
+<p>Before any Python, let’s walk the <strong>workflow</strong> — the sequence of decisions you’d make if you were setting up a literal switchboard. If you understand <em>why</em> each step has to happen and <em>in what order</em>, the code afterward is just Python spelling out a plan you already believe. Notice the asymmetry: <strong>the server makes four moves, the client only two.</strong> That gap <em>is</em> the lesson.</p>
+<section id="the-servers-job-four-moves-and-why-each-is-unavoidable" class="level3" data-number="3.5.1">
+<h3 data-number="3.5.1" class="anchored" data-anchor-id="the-servers-job-four-moves-and-why-each-is-unavoidable"><span class="header-section-number">3.5.1</span> The server’s job — four moves, and why each is unavoidable</h3>
+<ol type="1">
+<li><strong>Get a phone.</strong> <em>Why:</em> you can’t do anything until you own an endpoint to act on. In code this is “create a socket” — an empty handle, not yet attached to any number. Nothing networky has happened yet; you just have the OS’s promise of a file descriptor.</li>
+<li><strong>Claim a number, and say <em>which doors</em> you’ll answer.</strong> <em>Why:</em> a phone with no number can’t be dialed. You must publish <em>where</em> clients should reach you — both the port (which program) and the address (which network doors: <code>0.0.0.0</code> = “every door this machine has”, <code>127.0.0.1</code> = “only callers on this same machine”). This is the step that decides <strong>who can even reach you</strong> — step 1 of the two-step gate from earlier.</li>
+<li><strong>Arm the ringer.</strong> <em>Why:</em> claiming a number isn’t the same as being ready to receive. This flips the socket from “I own this number” to “I am now <em>listening</em> — calls may arrive and the OS will queue them for me.” Until this, a dial would simply be refused.</li>
+<li><strong>Wait, and pick up — getting a <em>brand-new line</em> per caller.</strong> <em>Why:</em> this is the crux of the whole chapter. The act of answering does <strong>not</strong> reuse your published number — it <strong>hands you a fresh, separate line dedicated to this one caller</strong>, while your original number stays free to keep ringing. You talk to <em>this</em> caller on the new line; you keep accepting future callers on the old one. <strong>One published number → many private lines.</strong> This is why a server holds N+1 sockets and why “broadcast” is a loop.</li>
+</ol>
+<blockquote class="blockquote">
+<p>Read those four in order and the principle is already clear <em>without a single line of Python</em>: a server must <strong>publish a reachable number, declare itself ready, and then mint a private line for each caller it accepts.</strong></p>
+</blockquote>
+</section>
+<section id="the-clients-job-two-moves" class="level3" data-number="3.5.2">
+<h3 data-number="3.5.2" class="anchored" data-anchor-id="the-clients-job-two-moves"><span class="header-section-number">3.5.2</span> The client’s job — two moves</h3>
+<ol type="1">
+<li><strong>Get a phone.</strong> <em>Why:</em> same as the server — you need an endpoint to act on before you can do anything.</li>
+<li><strong>Dial the number.</strong> <em>Why:</em> the client doesn’t publish anything and doesn’t wait — it <em>reaches toward</em> a server that is already listening, at the server’s address+port. The instant the server accepts, a private line exists between the two. (The client’s <em>own</em> port? It never chose one — the OS auto-assigned it, which is the “different door per call” idea from earlier.)</li>
+</ol>
+<p>That’s the entire workflow. The client is short because it carries no responsibility for <em>being found</em> — only for <em>finding</em>. Every asymmetry between the two scripts traces back to that: <strong>the server is found; the client finds.</strong></p>
+</section>
+<section id="the-same-workflow-as-the-code" class="level3" data-number="3.5.3">
+<h3 data-number="3.5.3" class="anchored" data-anchor-id="the-same-workflow-as-the-code"><span class="header-section-number">3.5.3</span> The same workflow, as the code</h3>
+<p>Now the runnable version. Read each line against the step it implements — the comments name the move, the prose above told you <em>why</em> the move exists. Both ends run as threads in one program so you can watch the roles play out and see the sockets with your own eyes:</p>
+<div id="d2f67f7d" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> socket</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>HOST, PORT <span class="op">=</span> <span class="st">"127.0.0.1"</span>, <span class="dv">50007</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> server():</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># --- the side that WAITS (four moves) ---</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    listening <span class="op">=</span> socket.socket(socket.AF_INET, socket.SOCK_STREAM)  <span class="co"># move 1: get a phone</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    listening.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, <span class="dv">1</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    listening.bind((HOST, PORT))     <span class="co"># move 2: claim the number + which doors</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    listening.listen()               <span class="co"># move 3: arm the ringer</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"[server] waiting at </span><span class="sc">{</span>HOST<span class="sc">}</span><span class="ss">:</span><span class="sc">{</span>PORT<span class="sc">}</span><span class="ss">  (listening socket id=</span><span class="sc">{</span><span class="bu">id</span>(listening)<span class="sc">}</span><span class="ss">)"</span>)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    conversation, who <span class="op">=</span> listening.accept()   <span class="co"># move 4: pick up — NEW line for THIS caller</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"[server] picked up a call from </span><span class="sc">{</span>who<span class="sc">}</span><span class="ss"> "</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"(conversation socket id=</span><span class="sc">{</span><span class="bu">id</span>(conversation)<span class="sc">}</span><span class="ss">  &lt;-- different object!)"</span>)</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    message <span class="op">=</span> conversation.recv(<span class="dv">1024</span>).decode()</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"[server] heard: </span><span class="sc">{</span>message<span class="sc">!r}</span><span class="ss">"</span>)</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    conversation.sendall(<span class="st">b"hello-from-server"</span>)   <span class="co"># push data back down THIS socket</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    conversation.close()</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    listening.close()</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> client():</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>    time.sleep(<span class="fl">0.3</span>)   <span class="co"># let the server start waiting first — you can't dial a dead line</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>    <span class="co"># --- the side that DIALS (two moves) ---</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>    dialer <span class="op">=</span> socket.socket(socket.AF_INET, socket.SOCK_STREAM)  <span class="co"># move 1: get a phone</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>    dialer.<span class="ex">connect</span>((HOST, PORT))      <span class="co"># move 2: dial the server's number</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"[client] dialed in (my socket id=</span><span class="sc">{</span><span class="bu">id</span>(dialer)<span class="sc">}</span><span class="ss">)"</span>)</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>    dialer.sendall(<span class="st">b"hello-from-client"</span>)</span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>    reply <span class="op">=</span> dialer.recv(<span class="dv">1024</span>).decode()</span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"[client] server sent me: </span><span class="sc">{</span>reply<span class="sc">!r}</span><span class="ss">"</span>)</span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>    dialer.close()</span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>t_server <span class="op">=</span> threading.Thread(target<span class="op">=</span>server)</span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>t_client <span class="op">=</span> threading.Thread(target<span class="op">=</span>client)</span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>t_server.start()<span class="op">;</span> t_client.start()</span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>t_server.join()<span class="op">;</span>  t_client.join()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[server] waiting at 127.0.0.1:50007  (listening socket id=4470191984)
+[client] dialed in (my socket id=4470192992)[server] picked up a call from ('127.0.0.1', 54532) (conversation socket id=4470193104  &lt;-- different object!)
+
+[server] heard: 'hello-from-client'
+[client] server sent me: 'hello-from-server'</code></pre>
+</div>
+</div>
+<p>Notice the three printed socket <code>id(...)</code> values: the server’s <strong>listening</strong> socket and the <strong>conversation</strong> socket it gets from <code>accept()</code> are <em>different objects</em>. That second object — the per-client conversation socket — is the thing that physically carries data to one client, and the thing that lives inside one process’s memory.</p>
+</section>
+</section>
+<section id="the-visualization" class="level2" data-number="3.6">
+<h2 data-number="3.6" class="anchored" data-anchor-id="the-visualization"><span class="header-section-number">3.6</span> The visualization</h2>
+<section id="the-connection-lifecycle-who-acts-first" class="level3" data-number="3.6.1">
+<h3 data-number="3.6.1" class="anchored" data-anchor-id="the-connection-lifecycle-who-acts-first"><span class="header-section-number">3.6.1</span> The connection lifecycle (who acts first)</h3>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">sequenceDiagram
+    participant C as Client
+    participant S as Server (:5004)
+    Note over S: listen((0.0.0.0, 5004))&lt;br/&gt;waiting by the phone
+    C-&gt;&gt;S: connect((host, 5004)) — DIAL
+    S--&gt;&gt;C: accept() → new per-client socket
+    C-&gt;&gt;S: send(b"hello")
+    S--&gt;&gt;C: send(b"reply")
+    C--xS: close() — hang up
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="one-server-many-private-calls-there-is-no-broadcast-frequency" class="level3" data-number="3.6.2">
+<h3 data-number="3.6.2" class="anchored" data-anchor-id="one-server-many-private-calls-there-is-no-broadcast-frequency"><span class="header-section-number">3.6.2</span> One server, many private calls (there is no broadcast frequency)</h3>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+    CA["Client A"] &lt;--&gt;|private socket A| S
+    CB["Client B"] &lt;--&gt;|private socket B| S
+    CC["Client C"] &lt;--&gt;|private socket C| S
+    S["Server&lt;br/&gt;holds 3 separate sockets"]
+    classDef srv fill:#2196F3,color:#fff;
+    class S srv;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>A figure makes the “broadcast is just a loop” point quantitative — the server’s work grows linearly with the number of clients, because each one is a separate <code>send</code>:</p>
+<div id="1605c66a" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>clients <span class="op">=</span> np.arange(<span class="dv">1</span>, <span class="dv">11</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>sends_per_broadcast <span class="op">=</span> clients          <span class="co"># one send per held socket</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">5</span>))</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>ax.bar(clients, sends_per_broadcast, color<span class="op">=</span><span class="st">"#2196F3"</span>)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"'Broadcast to all clients' = N separate sends by the server"</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"number of connected clients"</span>)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"send() calls per 'broadcast'"</span>)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(clients)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">True</span>, axis<span class="op">=</span><span class="st">"y"</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="02_socket_basics_files/figure-html/cell-3-output-1.png" width="758" height="470" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>If a socket were a true broadcast, that bar chart would be flat at 1 — one transmission, any number of listeners. It isn’t, because there is no shared frequency: there are N private calls and the server services each.</p>
+</section>
+</section>
+<section id="exercises" class="level2" data-number="3.7">
+<h2 data-number="3.7" class="anchored" data-anchor-id="exercises"><span class="header-section-number">3.7</span> Exercises</h2>
+<section id="exercise-1-spot-the-roles" class="level3" data-number="3.7.1">
+<h3 data-number="3.7.1" class="anchored" data-anchor-id="exercise-1-spot-the-roles"><span class="header-section-number">3.7.1</span> Exercise 1: Spot the roles</h3>
+<p><strong>Task.</strong> Take any pair of networked programs you can find (a server script and a client script in any language). Without reading documentation, write one sentence for each stating whether it is the <em>client</em> or the <em>server</em>, and quote the single line that proves it.</p>
+<p><strong>Hint.</strong> The proof is always one of two calls: <code>listen()</code>/<code>bind()</code> (→ server) or <code>connect()</code> (→ client).</p>
+</section>
+<section id="exercise-2-make-the-demo-serve-two-clients" class="level3" data-number="3.7.2">
+<h3 data-number="3.7.2" class="anchored" data-anchor-id="exercise-2-make-the-demo-serve-two-clients"><span class="header-section-number">3.7.2</span> Exercise 2: Make the demo serve two clients</h3>
+<p><strong>Task.</strong> Extend the runnable Python cell so the server accepts <strong>two</strong> clients in a loop and sends a different message to each. Print each conversation socket’s <code>id(...)</code>.</p>
+<p><strong>Hint.</strong> Wrap <code>accept()</code> in a loop and start two client threads. Note how many distinct conversation-socket ids you see.</p>
+<p><strong>Expected output.</strong> Two different conversation-socket ids — proof that each client gets its own private socket, even though there is one listening socket.</p>
+</section>
+<section id="exercise-3-prove-the-port-changes" class="level3" data-number="3.7.3">
+<h3 data-number="3.7.3" class="anchored" data-anchor-id="exercise-3-prove-the-port-changes"><span class="header-section-number">3.7.3</span> Exercise 3: Prove the port changes</h3>
+<p><strong>Task.</strong> Start two client connections to the same server and print <code>dialer.getsockname()</code> on each (the client’s <em>own</em> <code>address:port</code>). Confirm the address is identical but the port differs.</p>
+<p><strong>Expected output.</strong> Two tuples with the same IP and two different port numbers — the “apartment building, different door” idea, observed directly.</p>
+</section>
+</section>
+<section id="where-this-fits" class="level2" data-number="3.8">
+<h2 data-number="3.8" class="anchored" data-anchor-id="where-this-fits"><span class="header-section-number">3.8</span> Where this fits</h2>
+<p>You now have the foundation — <em>a socket is a file descriptor, identified by IP + port; TCP makes it a reliable private line; the server waits and the client dials; each connection is its own socket.</em> This is everything you need to read <strong>any</strong> network program.</p>
+<p>The next chapter adds the layer that lets a <strong>browser</strong> join in: <strong>WebSockets and Socket.IO</strong> — what they add on top of the raw TCP socket you just learned, and why the web needed them at all.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../socket/01_networking_handson.html" class="pagination-link" aria-label="Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../socket/03_websockets_and_socketio.html" class="pagination-link" aria-label="WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection">
+        <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Advanced Python Programming</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with Quarto</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

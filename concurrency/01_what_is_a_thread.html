@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>9&nbsp; What is a thread? – Advanced Python Programming</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../concurrency/02_thread_class_and_workers.html" rel="next">
+<link href="../socket/07_admach_realtime_architecture.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-d5e79adbea592b198364091c1ec751c3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<meta name="mermaid-theme" content="default">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar docked quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../concurrency/01_what_is_a_thread.html">Concurrency — Threads in Depth</a></li><li class="breadcrumb-item"><a href="../concurrency/01_what_is_a_thread.html"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Advanced Python Programming</a> 
+        <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Python Foundations</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundations/01_how_python_runs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking Fundamentals</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/01_networking_handson.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/02_socket_basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/03_websockets_and_socketio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/04_python_concurrency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Python Concurrency — threads, processes, and the async event loop</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/05_websocket_programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">WebSocket Programming — build it, run it, watch it push</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking in Admach</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/06_admach_sockets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Sockets in Admach — applying the basics to the real inspection system</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/07_admach_realtime_architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Admach Real-Time Architecture — what the system <em>should</em> look like</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Concurrency — Threads in Depth</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/01_what_is_a_thread.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/02_thread_class_and_workers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/03_race_conditions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/04_lock_and_rlock.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#a-short-history-where-threads-came-from" id="toc-a-short-history-where-threads-came-from" class="nav-link active" data-scroll-target="#a-short-history-where-threads-came-from"><span class="header-section-number">9.1</span> A short history — where threads came from</a></li>
+  <li><a href="#the-whole-picture-before-the-details" id="toc-the-whole-picture-before-the-details" class="nav-link" data-scroll-target="#the-whole-picture-before-the-details"><span class="header-section-number">9.2</span> The whole picture, before the details</a></li>
+  <li><a href="#the-intuition-a-thread-is-a-worker-following-a-recipe" id="toc-the-intuition-a-thread-is-a-worker-following-a-recipe" class="nav-link" data-scroll-target="#the-intuition-a-thread-is-a-worker-following-a-recipe"><span class="header-section-number">9.3</span> 1. The intuition — a thread is a worker following a recipe</a></li>
+  <li><a href="#a-detour-we-need-where-a-running-program-keeps-its-stuff" id="toc-a-detour-we-need-where-a-running-program-keeps-its-stuff" class="nav-link" data-scroll-target="#a-detour-we-need-where-a-running-program-keeps-its-stuff"><span class="header-section-number">9.4</span> 2. A detour we need: where a running program keeps its stuff</a></li>
+  <li><a href="#the-anatomy-what-a-thread-owns-vs.-what-it-shares" id="toc-the-anatomy-what-a-thread-owns-vs.-what-it-shares" class="nav-link" data-scroll-target="#the-anatomy-what-a-thread-owns-vs.-what-it-shares"><span class="header-section-number">9.5</span> 3. The anatomy — what a thread owns vs.&nbsp;what it shares</a></li>
+  <li><a href="#the-three-states-ready-running-blocked" id="toc-the-three-states-ready-running-blocked" class="nav-link" data-scroll-target="#the-three-states-ready-running-blocked"><span class="header-section-number">9.6</span> 4. The three states — Ready, Running, Blocked</a></li>
+  <li><a href="#the-code-meeting-a-thread" id="toc-the-code-meeting-a-thread" class="nav-link" data-scroll-target="#the-code-meeting-a-thread"><span class="header-section-number">9.7</span> 5. The code — meeting a thread</a>
+  <ul class="collapse">
+  <li><a href="#private-stack-vs.-shared-heap-seen-not-asserted" id="toc-private-stack-vs.-shared-heap-seen-not-asserted" class="nav-link" data-scroll-target="#private-stack-vs.-shared-heap-seen-not-asserted"><span class="header-section-number">9.7.1</span> Private stack vs.&nbsp;shared heap — seen, not asserted</a></li>
+  <li><a href="#watching-a-thread-move-through-the-three-states" id="toc-watching-a-thread-move-through-the-three-states" class="nav-link" data-scroll-target="#watching-a-thread-move-through-the-three-states"><span class="header-section-number">9.7.2</span> Watching a thread move through the three states</a></li>
+  </ul></li>
+  <li><a href="#the-visualization-a-threads-life-as-a-timeline" id="toc-the-visualization-a-threads-life-as-a-timeline" class="nav-link" data-scroll-target="#the-visualization-a-threads-life-as-a-timeline"><span class="header-section-number">9.8</span> 6. The visualization — a thread’s life as a timeline</a></li>
+  <li><a href="#software-threads-vs.-hardware-threads-and-what-hyper-threading-really-is" id="toc-software-threads-vs.-hardware-threads-and-what-hyper-threading-really-is" class="nav-link" data-scroll-target="#software-threads-vs.-hardware-threads-and-what-hyper-threading-really-is"><span class="header-section-number">9.9</span> 7. Software threads vs.&nbsp;hardware threads — and what Hyper-Threading really is</a></li>
+  <li><a href="#qa-from-the-field" id="toc-qa-from-the-field" class="nav-link" data-scroll-target="#qa-from-the-field"><span class="header-section-number">9.10</span> Q&amp;A from the field</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises"><span class="header-section-number">9.11</span> Exercises</a>
+  <ul class="collapse">
+  <li><a href="#exercise-1-count-your-starting-threads" id="toc-exercise-1-count-your-starting-threads" class="nav-link" data-scroll-target="#exercise-1-count-your-starting-threads"><span class="header-section-number">9.11.1</span> Exercise 1: Count your starting threads</a></li>
+  <li><a href="#exercise-2-prove-the-stack-is-private" id="toc-exercise-2-prove-the-stack-is-private" class="nav-link" data-scroll-target="#exercise-2-prove-the-stack-is-private"><span class="header-section-number">9.11.2</span> Exercise 2: Prove the stack is private</a></li>
+  <li><a href="#exercise-3-make-the-blocked-bars-longer" id="toc-exercise-3-make-the-blocked-bars-longer" class="nav-link" data-scroll-target="#exercise-3-make-the-blocked-bars-longer"><span class="header-section-number">9.11.3</span> Exercise 3: Make the Blocked bars longer</a></li>
+  </ul></li>
+  <li><a href="#where-this-fits" id="toc-where-this-fits" class="nav-link" data-scroll-target="#where-this-fits"><span class="header-section-number">9.12</span> Where this fits</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../concurrency/01_what_is_a_thread.html">Concurrency — Threads in Depth</a></li><li class="breadcrumb-item"><a href="../concurrency/01_what_is_a_thread.html"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><em>“The concurrency chapter told me threads ‘overlap I/O waits’ and ‘share memory’ — but what <strong>is</strong> one? When I write <code>threading.Thread(...)</code>, what did the operating system actually hand me? What does it own, what does it borrow, and what is it doing when it’s ‘waiting’?”</em></p>
+</blockquote>
+<p>The <a href="../socket/04_python_concurrency.html">Python Concurrency</a> chapter gave you the <em>map</em> — threads vs.&nbsp;processes vs.&nbsp;async, and when to reach for each. This chapter zooms all the way in on <strong>one box on that map</strong>: the thread itself. We start from first principles, build up exactly what a thread is made of, and watch it move through its life — so that everything later (the GIL, locks, race conditions) lands on solid ground.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>How to use this chapter
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Every code block is meant to be <strong>copied into a file and run</strong> — <code>python demo.py</code> — so you watch the behaviour with your own eyes. The runnable versions live in <code>codes/concurrency/</code>. Times will vary on your machine; the <em>shape</em> of the output is what matters.</p>
+<p>One idea at a time: <strong>what a thread is → what it owns vs.&nbsp;shares → the three states it lives in → seeing all three in code.</strong></p>
+</div>
+</div>
+<section id="a-short-history-where-threads-came-from" class="level2" data-number="9.1">
+<h2 data-number="9.1" class="anchored" data-anchor-id="a-short-history-where-threads-came-from"><span class="header-section-number">9.1</span> A short history — where threads came from</h2>
+<p>Threads didn’t arrive fully formed. They’re the end of a fifty-year separation of two ideas that started fused together: <em>“a running program”</em> and <em>“a single sequence of steps through it.”</em> Early computers ran one sequence, full stop. Everything below is the slow prying-apart of those two ideas — until “the program” (the process, with its memory) and “the sequence of steps” (the thread) became separate, schedulable things.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>▶ <strong>Edsger Dijkstra</strong> (1930–2002) — cooperating sequential processes
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>In <em>Cooperating Sequential Processes</em> (1968) and the THE operating system, <strong>Dijkstra</strong> made the first rigorous case that a computer could be understood as <strong>several sequential processes running concurrently</strong>, and invented the <strong>semaphore</strong> to coordinate them safely. This is the intellectual root of the whole field: the moment “one program = one sequence” stopped being assumed. Every lock you’ll ever write is a descendant of his semaphore.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>▶ <strong>Per Brinch Hansen &amp; C. A. R. Hoare</strong> (1970s) — monitors and structured coordination
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Coordinating concurrent work with raw semaphores is error-prone. <strong>Per Brinch Hansen</strong> (RC 4000 system, 1970) and <strong>Tony Hoare</strong> (<em>Monitors: An Operating System Structuring Concept</em>, 1974) introduced the <strong>monitor</strong> — bundling shared data with the locks that protect it, so the language enforces safe access. Python’s <code>with lock:</code> and <code>threading.Condition</code> are monitors in spirit. Hoare’s later <strong>CSP</strong> (1978) seeded the <em>other</em> tradition — message passing instead of shared memory — which you’ll recognize in Go’s goroutines and in Python’s own <code>multiprocessing.Queue</code>.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>▶ The thread becomes a first-class OS object — Mach &amp; POSIX (1980s–1995)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>For decades the “sequence of steps” stayed welded to the process. Carnegie Mellon’s <strong>Mach</strong> kernel (mid-1980s) cleanly split them: a <em>task</em> owned the memory and resources, while one or more <em>threads</em> were the schedulable sequences inside it — exactly the process/thread split this chapter draws. The idea spread, but every Unix had its own incompatible API, so in <strong>1995</strong> IEEE standardized <strong>POSIX threads (<code>pthreads</code>, IEEE 1003.1c)</strong>. That standard is what <code>threading</code> in Python, and threads in C, Java, and almost everything else, ultimately sit on top of.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>▶ Hardware learns to multithread — barrel processors to SMT (1964–2002)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Hardware multithreading is <em>older</em> than the software kind. Seymour Cray’s <strong>CDC 6600</strong> (1964) used a <strong>barrel processor</strong> — its I/O units cycled through ten “threads” one per clock, the first fine-grained hardware multithreading. The <strong>Denelcor HEP</strong> (Burton Smith, ~1982) built a whole CPU around the idea. The modern form was named in <strong>1995</strong> by <strong>Dean Tullsen, Susan Eggers, and Henry Levy</strong> (University of Washington) — <em>Simultaneous Multithreading</em> — running instructions from several threads through one superscalar core <em>in the same cycle</em>. Intel shipped it commercially as <strong>Hyper-Threading</strong> in the Pentium 4 (2002). We unpack exactly what that means in §7.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="the-whole-picture-before-the-details" class="level2" data-number="9.2">
+<h2 data-number="9.2" class="anchored" data-anchor-id="the-whole-picture-before-the-details"><span class="header-section-number">9.2</span> The whole picture, before the details</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart TB
+    P["&lt;b&gt;A PROCESS&lt;/b&gt;&lt;br/&gt;one running program&lt;br/&gt;(its own memory)"]
+    P --&gt; SH["&lt;b&gt;SHARED inside the process&lt;/b&gt;&lt;br/&gt;the code · the data &amp;amp; objects&lt;br/&gt;open files · OS resources"]
+    P --&gt; T1["&lt;b&gt;Thread 1&lt;/b&gt;&lt;br/&gt;private: PC · registers · stack"]
+    P --&gt; T2["&lt;b&gt;Thread 2&lt;/b&gt;&lt;br/&gt;private: PC · registers · stack"]
+    P --&gt; T3["&lt;b&gt;Thread 3&lt;/b&gt;&lt;br/&gt;private: PC · registers · stack"]
+    SH -.-&gt;|all threads see this| T1
+    SH -.-&gt;|all threads see this| T2
+    SH -.-&gt;|all threads see this| T3
+    classDef proc fill:#9C27B0,color:#fff;
+    classDef shared fill:#FFC107,color:#000;
+    classDef thr fill:#2196F3,color:#fff;
+    class P proc;
+    class SH shared;
+    class T1,T2,T3 thr;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Hold this picture: <strong>a thread is a worker living <em>inside</em> a process.</strong> Each worker keeps a tiny private notebook (where it is in the code, its scratch values, its own to-do pile) but shares the whole building — the data, the objects, the open files — with every other worker in that process. Almost everything in this chapter is a consequence of that one arrangement.</p>
+<p>The words <em>stack</em> and <em>heap</em> are about to do a lot of work, and they trip up almost everyone the first time. So before we define a thread precisely, the next section pins down — with a tiny program and a picture — <strong>where a running program actually keeps its stuff.</strong> If you already know the stack/heap cold, skim it; otherwise it’s the section that makes the rest click.</p>
+</section>
+<section id="the-intuition-a-thread-is-a-worker-following-a-recipe" class="level2" data-number="9.3">
+<h2 data-number="9.3" class="anchored" data-anchor-id="the-intuition-a-thread-is-a-worker-following-a-recipe"><span class="header-section-number">9.3</span> 1. The intuition — a thread is a worker following a recipe</h2>
+<p>Picture a single recipe pinned to the kitchen wall. That recipe is your <strong>program</strong> — a fixed list of steps. Now bring in a <strong>cook</strong>. The cook is a <strong>thread</strong>: an independent line of execution that walks <em>down</em> the recipe, doing one step at a time.</p>
+<p>To do that, the cook needs three small private things, and nothing more:</p>
+<ul>
+<li><strong>A finger on the recipe</strong> — “I’m on step 7.” If you have two cooks, each needs their own finger; otherwise they’d lose their place. This is the <strong>program counter</strong>.</li>
+<li><strong>A few scratch values held in hand</strong> — the egg count, the running total. This is the <strong>registers</strong>.</li>
+<li><strong>A stack of sticky notes for nested tasks</strong> — “to make the sauce I must first make the roux; to make the roux I must first…” Each task-within-a-task adds a note; finishing one peels it off. This is the <strong>call stack</strong>.</li>
+</ul>
+<p>Everything <em>else</em> — the ingredients in the fridge, the pots, the oven, the shared shopping list on the counter — belongs to the <strong>kitchen</strong>, not to any one cook. The kitchen is the <strong>process</strong>. Add a second cook and they share all of it instantly: no one hands the fridge over, it’s just <em>there</em> for both.</p>
+<p>That is the whole idea. <strong>A thread is a cook with a finger, a handful of scratch values, and a stack of sticky notes, working inside a shared kitchen.</strong> When the concurrency chapter said threads “share memory,” this is what it meant: same kitchen, different fingers.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>▶ Where the word “thread” comes from
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The metaphor is older than computing. A <strong>thread of execution</strong> is the single strand you could trace through a program if you followed it step by step — the way you’d trace a thread through cloth. A single-threaded program is one strand; a multi-threaded program is several strands woven through the <em>same</em> fabric of shared memory. The image of <em>interleaving strands</em> is exactly why concurrent execution is called “weaving” or “interleaving” threads.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="a-detour-we-need-where-a-running-program-keeps-its-stuff" class="level2" data-number="9.4">
+<h2 data-number="9.4" class="anchored" data-anchor-id="a-detour-we-need-where-a-running-program-keeps-its-stuff"><span class="header-section-number">9.4</span> 2. A detour we need: where a running program keeps its stuff</h2>
+<p>To say what a thread <em>owns</em>, we first have to know the <strong>places a program stores things while it runs</strong>. There are a few, and you’ve been using all of them without naming them. Let’s name them with the smallest possible program — read it, then we’ll trace where each piece lives:</p>
+<div id="a4bbcb67" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_greeting(name):</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    greeting <span class="op">=</span> <span class="st">"Hello, "</span> <span class="op">+</span> name      <span class="co"># `greeting` is a local variable</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> greeting</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>message <span class="op">=</span> make_greeting(<span class="st">"Ada"</span>)       <span class="co"># call the function, keep the result</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(message)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Hello, Ada</code></pre>
+</div>
+</div>
+<p>While this tiny program runs, the computer is juggling three separate questions: <em>which line am I on, what are my current function’s variables, and where do the actual objects live?</em> Each has its own home.</p>
+<p><strong>① The program counter — “which line am I on?”</strong> The CPU always knows the one next instruction to run. Picture a finger pointing at the current line. When <code>make_greeting(...)</code> is called, the finger jumps <em>into</em> the function; when the function returns, the finger jumps <em>back</em> to the line that called it. That bookmark is the <strong>program counter</strong>. (There’s also a handful of tiny ultra-fast CPU slots called <strong>registers</strong> holding the exact values being computed <em>this instant</em> — like the numbers you keep in your head mid-sum. Group the program counter and registers together as “the CPU’s current working state.”)</p>
+<p><strong>② The stack — “the pile of functions running right now, and their local variables.”</strong> Every time you <em>call</em> a function, the program drops a fresh scratch-pad on top of a pile. That pad — a <strong>stack frame</strong> — holds the function’s local variables (here, <code>name</code> and <code>greeting</code>) plus a note of where to return when it’s done. When the function finishes, its pad is thrown away and the pad below resumes. It’s called a <em>stack</em> because it behaves exactly like a stack of plates: you only ever add to or remove from the <strong>top</strong>.</p>
+<p>So the instant <code>make_greeting("Ada")</code> is running, the pile looks like this (top = what’s running now):</p>
+<pre><code>┌─────────────────────────────────────┐  ← TOP (running now)
+│  make_greeting frame                 │
+│     name     = "Ada"                 │
+│     greeting = "Hello, Ada"          │
+├─────────────────────────────────────┤
+│  module frame  (the top level)       │
+│     message  = …waiting for return…  │
+└─────────────────────────────────────┘  ← bottom</code></pre>
+<p>The moment <code>make_greeting</code> returns, its whole frame is discarded — <code>name</code> and <code>greeting</code> simply <strong>cease to exist</strong>. That’s the defining trait of the stack: <strong>local variables live and die with the function call.</strong></p>
+<p><strong>③ The heap — “the big shared pool where the actual objects live.”</strong> Here’s the part that trips beginners up. The variable <code>greeting</code> is just a <em>name living in a stack frame</em> — but the actual string object <code>"Hello, Ada"</code> does <strong>not</strong> live in that frame. It lives in a separate, large, long-lived region called the <strong>heap</strong>. The stack frame only holds a <em>reference</em> — an arrow pointing at the object on the heap.</p>
+<p>Why split it this way? Because some data has to <strong>outlive</strong> the function that created it. When <code>make_greeting</code> returned, we threw its stack frame away — yet we still need that string, because we returned it and <code>message</code> now points at it. The <em>name</em> <code>greeting</code> died with the frame; the <em>string object</em> survived on the heap. The heap is the program’s storage for things that must stick around.</p>
+<p>Here’s the whole picture — <strong>names on the stack, objects on the heap, arrows connecting them:</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+    subgraph STACK["THE STACK — names &amp;amp; calls (private, dies with each call)"]
+        direction TB
+        F2["make_greeting frame&lt;br/&gt;name ●&lt;br/&gt;greeting ●"]
+        F1["module frame&lt;br/&gt;message ●"]
+    end
+    subgraph HEAP["THE HEAP — the real objects (long-lived, shared pool)"]
+        direction TB
+        O1["string object:&lt;br/&gt;'Ada'"]
+        O2["string object:&lt;br/&gt;'Hello, Ada'"]
+    end
+    F2 --&gt;|name → | O1
+    F2 --&gt;|greeting → | O2
+    F1 --&gt;|message → | O2
+    classDef st fill:#2196F3,color:#fff;
+    classDef hp fill:#FFC107,color:#000;
+    class F2,F1 st;
+    class O1,O2 hp;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>In Python this is literally how variables work: <strong>a variable is a name on the stack; the object it names lives on the heap.</strong> That’s why <code>b = a</code> doesn’t copy anything — it just makes a second name (<code>b</code>) point at the <em>same</em> heap object. We can watch it: two names, one object.</p>
+<div id="011780da" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>a <span class="op">=</span> [<span class="st">"shared"</span>, <span class="st">"list"</span>]</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> a                       <span class="co"># NOT a copy — b is a second name for the same object</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>b.append(<span class="st">"changed!"</span>)        <span class="co"># we change it through b...</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"a is now: </span><span class="sc">{</span>a<span class="sc">}</span><span class="ss">"</span>)     <span class="co"># ...and a sees it too — same object on the heap</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"same object? </span><span class="sc">{</span>a <span class="kw">is</span> b<span class="sc">}</span><span class="ss">  (id: </span><span class="sc">{</span><span class="bu">id</span>(a)<span class="sc">}</span><span class="ss">)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>a is now: ['shared', 'list', 'changed!']
+same object? True  (id: 125674972576320)</code></pre>
+</div>
+</div>
+<p>Both names see the change because there is only <strong>one object</strong> on the heap; <code>a</code> and <code>b</code> are just two arrows to it. Hold onto this — it is the <em>entire</em> reason threads sharing memory is both convenient and dangerous.</p>
+<p>To carry forward, here’s the whole storage map and — the key column — <strong>how many of each a program has:</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Place</th>
+<th>Holds</th>
+<th>Lives until</th>
+<th>How many?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Program counter + registers</strong></td>
+<td>which line is next, current working values</td>
+<td>the next instant</td>
+<td><strong>one per thread</strong></td>
+</tr>
+<tr class="even">
+<td><strong>Stack</strong></td>
+<td>running functions + their local variables</td>
+<td>the function returns</td>
+<td><strong>one per thread</strong></td>
+</tr>
+<tr class="odd">
+<td><strong>Heap</strong></td>
+<td>the actual objects/data</td>
+<td>nothing references them anymore</td>
+<td><strong>one, shared by all</strong></td>
+</tr>
+</tbody>
+</table>
+<p>That last column is the punchline, and it’s exactly what the next section claims about threads: <strong>each thread gets its own program counter and its own stack, but every thread shares the one heap.</strong> Now that sentence means something concrete.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: Is the stack FIFO?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>No — the stack is <strong>LIFO</strong> (Last In, First Out). FIFO (First In, First Out) is a <strong>queue</strong>. A stack is a pile of plates: you add and remove only from the <strong>top</strong>, so the <em>last</em> thing in is the <em>first</em> out. The call stack <em>has</em> to work this way — the <strong>last</strong> function you called is running now and must finish (pop off) <strong>before</strong> you can return to the one that called it. (The FIFO cousin, the <em>queue</em>, shows up later as <code>multiprocessing.Queue</code>, where messages come out in the order they went in.)</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: Registers and the heap both store data — what’s the difference?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Both hold data, but they’re opposite ends of the memory world. <strong>Registers</strong> are a handful of tiny slots <em>inside the CPU</em> holding the value being computed <em>this instant</em> — fastest thing there is, <strong>private to one thread</strong>, overwritten constantly. The <strong>heap</strong> is a huge pool in <em>main memory</em> holding the long-lived objects your program creates — slower to reach, <strong>shared by all threads</strong>, and data survives there until nothing references it.</p>
+<p>The analogy: registers are the numbers you hold <em>in your head</em> while adding; the heap is the <em>warehouse</em> where the boxes are stored. You can’t compute on the warehouse directly — the CPU <strong>loads</strong> values from the heap <em>into</em> registers, works on them, then <strong>stores</strong> results back. Registers are where work <em>happens</em>; the heap is where data <em>lives</em>. (This is why a context switch must save/restore registers — they’re per-thread — but never the heap, which is shared.)</p>
+</div>
+</div>
+</div>
+</section>
+<section id="the-anatomy-what-a-thread-owns-vs.-what-it-shares" class="level2" data-number="9.5">
+<h2 data-number="9.5" class="anchored" data-anchor-id="the-anatomy-what-a-thread-owns-vs.-what-it-shares"><span class="header-section-number">9.5</span> 3. The anatomy — what a thread owns vs.&nbsp;what it shares</h2>
+<p>Now make the intuition precise, using the words we just grounded. A process is one running program with its own memory. A thread is an independent line of execution <em>inside</em> that process. The crucial split is <strong>private vs.&nbsp;shared</strong> — and it maps one-to-one onto the storage map above.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>A thread, defined
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A <strong>thread</strong> is the smallest unit the operating system schedules to run. It carries exactly three <strong>private</strong> things — the three “one per thread” rows from the storage map you just saw:</p>
+<ul>
+<li><strong>Program counter</strong> — which instruction this thread runs next. (“Which step am I on.”)</li>
+<li><strong>Registers</strong> — the CPU’s working values for <em>this</em> thread at this instant. (“What I’m holding in my head.”)</li>
+<li><strong>Stack</strong> — this thread’s own pile of running functions and their local variables. (“My own to-do pile of nested tasks.”)</li>
+</ul>
+<p>Everything else is <strong>shared</strong> with the other threads in the same process:</p>
+<ul>
+<li>the <strong>code</strong> (the program’s instructions everyone is walking through),</li>
+<li>the <strong>objects and data</strong> — that one shared <strong>heap</strong> from the last section, plus any global variables,</li>
+<li>the process’s <strong>OS resources</strong>: open files, sockets, and so on.</li>
+</ul>
+<p>In one line: <strong>threads of one process get their own program counter and stack, but share the heap.</strong> Different <em>processes</em>, by contrast, share <strong>nothing</strong> by default — each gets its own private copy of all of the above.</p>
+</div>
+</div>
+<p>The reason this matters is the entire trade-off you met in the overview chapter, now traceable to its root:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th><strong>Two threads</strong> (same process)</th>
+<th><strong>Two processes</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Code / globals / heap</td>
+<td><strong>shared</strong> — same objects</td>
+<td><strong>separate</strong> — own copies</td>
+</tr>
+<tr class="even">
+<td>PC, registers, stack</td>
+<td>private (one set each)</td>
+<td>private (one set each)</td>
+</tr>
+<tr class="odd">
+<td>Passing data</td>
+<td>just read the same variable</td>
+<td>must <strong>send</strong> it (queue/pipe)</td>
+</tr>
+<tr class="even">
+<td>Accidental interference</td>
+<td><strong>possible</strong> (race conditions)</td>
+<td>impossible (no shared state)</td>
+</tr>
+</tbody>
+</table>
+<p>So “threads can corrupt each other’s data” and “processes can’t” aren’t arbitrary rules — they fall directly out of <em>the heap is shared for threads, separate for processes</em>. We’ll provoke a race in a later chapter; for now just note <strong>where</strong> the danger lives: the shared box, never the private one.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Show the cost: why switching threads is cheaper than switching processes
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The single biggest practical reason to reach for threads is that the CPU can swap between them cheaply.</p>
+<p>When the OS pauses one execution context and resumes another, it performs a <strong>context switch</strong>: save the outgoing context’s private state (PC, registers, stack pointer), load the incoming one’s. For <strong>two threads in the same process</strong>, that’s <em>all</em> it has to do — they share the same memory map, so the address translation tables (and the CPU’s cached translations, the TLB) stay valid.</p>
+<p>For <strong>two different processes</strong>, the OS must additionally switch the entire <strong>memory map</strong> — a different virtual-to-physical address space — which typically <strong>flushes the TLB</strong> and cold-caches. That extra work is why a process switch is markedly heavier than a thread switch.</p>
+<p><strong>Takeaway:</strong> threads are the <em>lightweight</em> way to get concurrency, precisely because the expensive part (the address space) is shared, not swapped.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="the-three-states-ready-running-blocked" class="level2" data-number="9.6">
+<h2 data-number="9.6" class="anchored" data-anchor-id="the-three-states-ready-running-blocked"><span class="header-section-number">9.6</span> 4. The three states — Ready, Running, Blocked</h2>
+<p>A thread is not running every instant it exists. On any machine there are usually far more threads than CPU cores, so the OS scheduler is constantly choosing <em>who runs now</em>. From a thread’s point of view, its life is a tiny state machine with three states:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">stateDiagram-v2
+    [*] --&gt; Ready: thread created&lt;br/&gt;(start())
+    Ready --&gt; Running: scheduler picks it&lt;br/&gt;— its turn on a core
+    Running --&gt; Ready: time slice ends /&lt;br/&gt;preempted by scheduler
+    Running --&gt; Blocked: waits on something&lt;br/&gt;(I/O, sleep, a lock)
+    Blocked --&gt; Ready: the wait is over&lt;br/&gt;— condition satisfied
+    Running --&gt; [*]: function returns&lt;br/&gt;(thread finishes)
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Read it as the cook’s day:</p>
+<ul>
+<li><strong>Ready</strong> — <em>able</em> to work, standing in line for a stove. The thread exists and has everything it needs except a free CPU core. A freshly <code>start()</code>ed thread enters here.</li>
+<li><strong>Running</strong> — actually executing on a core right now. Only as many threads can be <em>Running</em> at once as you have cores (and in CPython, the GIL tightens this further for Python bytecode — a later chapter).</li>
+<li><strong>Blocked</strong> — <em>deliberately</em> waiting for something external: a network reply, a disk read, a <code>sleep</code>, or a lock held by another thread. A blocked thread is <strong>not</strong> burning CPU — it has stepped out of the line entirely and won’t be considered for a core until its wait ends.</li>
+</ul>
+<p>The two transitions people conflate are worth separating:</p>
+<ul>
+<li><strong>Running → Ready</strong> is <em>involuntary</em>: the scheduler’s time slice expired and someone else gets a turn. The thread is still perfectly able to run.</li>
+<li><strong>Running → Blocked</strong> is <em>because the thread asked to wait</em>. It cannot make progress until the world changes (data arrives, the lock frees).</li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: “Only as many Running as cores” — is that a Python limit or universal?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-11" class="callout-11-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Universal — it’s hardware. A core executes one instruction stream at a time, so on <em>N</em> logical CPUs at most <em>N</em> threads physically run at once, in <strong>any</strong> language; the rest sit Ready or Blocked. CPython then adds a <strong>second, stricter</strong> ceiling: the <strong>GIL</strong> lets only <strong>one</strong> thread run <em>Python bytecode</em> at a time regardless of cores. The two don’t clash, because a thread doing <strong>blocking I/O releases the GIL</strong> while it waits — so several Python threads can be “Running on a core” (down in C/the kernel) at once, which is exactly why threads still help I/O-bound work. Only <em>executing Python</em> is capped at one. <strong>Hardware ceiling = logical CPUs (any program); GIL ceiling = 1 for Python code (CPython only) — and it sits below the hardware one.</strong></p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>“Blocked” is the good kind of waiting
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>It’s easy to read “Blocked” as bad. It’s the opposite. A blocked thread releases its core so <em>other</em> threads can run — which is the <strong>entire reason threads help with I/O-bound work</strong>. Three threads each blocked on a 2-second network wait can all be blocked <em>at the same time</em>, so the waits overlap and finish together (~2 s, not ~6 s). The win you saw in the concurrency chapter <strong>is</strong> three threads sitting in the Blocked state simultaneously. Blocking ≠ wasting; <em>busy-waiting</em> (spinning in Running while you wait) is the waste.</p>
+</div>
+</div>
+</section>
+<section id="the-code-meeting-a-thread" class="level2" data-number="9.7">
+<h2 data-number="9.7" class="anchored" data-anchor-id="the-code-meeting-a-thread"><span class="header-section-number">9.7</span> 5. The code — meeting a thread</h2>
+<p>First cell does imports and one fact most people miss: <strong>your program is already running in a thread before you create any.</strong> The interpreter starts in the <em>main thread</em>.</p>
+<div id="bd4a23be" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co"># The code you're reading already runs inside a thread — the "main" thread.</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co"># You never created it; the interpreter did. A thread isn't exotic; it's the</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co"># default unit a program runs as. Creating more just adds workers to the kitchen.</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>current <span class="op">=</span> threading.current_thread()</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"I am running in : </span><span class="sc">{</span>current<span class="sc">.</span>name<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Live threads right now: </span><span class="sc">{</span>threading<span class="sc">.</span>active_count()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"They are          : </span><span class="sc">{</span>[t.name <span class="cf">for</span> t <span class="kw">in</span> threading.<span class="bu">enumerate</span>()]<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>I am running in : MainThread
+Live threads right now: 9
+They are          : ['MainThread', 'IOPub', 'Heartbeat', 'Thread-2 (_watch_pipe_fd)', 'Thread-3 (_watch_pipe_fd)', 'Control', 'Shell channel', 'Thread-1', 'Thread-5']</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>What count you’ll see depends on <em>where</em> you run it
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>active_count()</code> counts every thread in the whole <strong>process</strong>, not just the ones you made. The output printed above comes from the book’s build environment, which executes cells through a <strong>Jupyter kernel</strong> — and that kernel is itself multi-threaded, so you’ll see extra threads it created (<code>IOPub</code>, <code>Heartbeat</code>, <code>Control</code>, <code>Shell channel</code>, <code>_watch_pipe_fd</code>, …) alongside <code>MainThread</code>. Run the <em>same code as a standalone script</em> — <code>python demo.py</code> — and the process is just your program, so you’ll see exactly one thread: <code>['MainThread']</code>.</p>
+</div>
+</div>
+<p>Now add a worker. A <code>Thread</code> pairs a <em>target</em> function with a private execution context. <code>.start()</code> puts it in the <strong>Ready</strong> state (the OS takes over from there); <code>.join()</code> makes the caller wait until the worker finishes. (We use just enough of the API here to <em>watch</em> a thread come and go — <a href="../concurrency/02_thread_class_and_workers.html">Chapter 2</a> teaches the <code>Thread</code> class and these methods properly.)</p>
+<div id="ef041fd5" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> worker(label):</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    me <span class="op">=</span> threading.current_thread()</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># `label` is the argument we passed in via args=(...) — proof the thread</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ran OUR function with OUR data. `me.ident` is Python's unique id for this</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># thread (me.native_id is the kernel's TID) — proof it's a distinct</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="co"># schedulable entity, not just a function call on the main thread.</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  [</span><span class="sc">{</span>me<span class="sc">.</span>name<span class="sc">}</span><span class="ss">] running job '</span><span class="sc">{</span>label<span class="sc">}</span><span class="ss">'  (thread id = </span><span class="sc">{</span>me<span class="sc">.</span>ident<span class="sc">}</span><span class="ss">)"</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"before: </span><span class="sc">{</span>threading<span class="sc">.</span>active_count()<span class="sc">}</span><span class="ss"> thread (just main)"</span>)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>helper <span class="op">=</span> threading.Thread(target<span class="op">=</span>worker, args<span class="op">=</span>(<span class="st">"first-job"</span>,), name<span class="op">=</span><span class="st">"Worker-1"</span>)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>helper.start()             <span class="co"># Ready -&gt; the scheduler will run it</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>helper.join()              <span class="co"># main thread BLOCKS here until Worker-1 returns</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"after : </span><span class="sc">{</span>threading<span class="sc">.</span>active_count()<span class="sc">}</span><span class="ss"> thread again (Worker-1 finished)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>before: 9 thread (just main)
+  [Worker-1] running job 'first-job'  (thread id = 125673073002176)
+after : 9 thread again (Worker-1 finished)</code></pre>
+</div>
+</div>
+<section id="private-stack-vs.-shared-heap-seen-not-asserted" class="level3" data-number="9.7.1">
+<h3 data-number="9.7.1" class="anchored" data-anchor-id="private-stack-vs.-shared-heap-seen-not-asserted"><span class="header-section-number">9.7.1</span> Private stack vs.&nbsp;shared heap — seen, not asserted</h3>
+<p>Here is the private/shared split made visible. A <strong>local</strong> variable lives on the calling thread’s <em>private stack</em> — each thread gets its own. A <strong>global</strong> object lives on the <em>shared heap</em> — every thread sees the same one and can change it for everyone.</p>
+<div id="8f451518" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>shared_counter <span class="op">=</span> {<span class="st">"value"</span>: <span class="dv">0</span>}      <span class="co"># one dict object on the shared heap</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add_some(label, how_many):</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># `local_tally` is on THIS thread's private stack — invisible to others.</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    local_tally <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(how_many):</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        local_tally <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>        shared_counter[<span class="st">"value"</span>] <span class="op">+=</span> <span class="dv">1</span>   <span class="co"># reaches into the SHARED object</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  [</span><span class="sc">{</span>label<span class="sc">}</span><span class="ss">] my private tally = </span><span class="sc">{</span>local_tally<span class="sc">}</span><span class="ss"> "</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"(lived on my own stack)"</span>)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>threads <span class="op">=</span> [</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    threading.Thread(target<span class="op">=</span>add_some, args<span class="op">=</span>(<span class="st">"A"</span>, <span class="dv">1000</span>)),</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    threading.Thread(target<span class="op">=</span>add_some, args<span class="op">=</span>(<span class="st">"B"</span>, <span class="dv">1000</span>)),</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> threads: t.start()</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> threads: t.join()</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Each thread's private tally was 1000. The shared object saw BOTH.</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"shared_counter seen by all threads = </span><span class="sc">{</span>shared_counter[<span class="st">'value'</span>]<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  [A] my private tally = 1000 (lived on my own stack)
+  [B] my private tally = 1000 (lived on my own stack)
+shared_counter seen by all threads = 2000</code></pre>
+</div>
+</div>
+<p>The two private tallies never knew about each other — separate stacks. The one shared dict absorbed <em>both</em> threads’ work — shared heap. That single difference is the seed of every race condition you’ll meet later.</p>
+</section>
+<section id="watching-a-thread-move-through-the-three-states" class="level3" data-number="9.7.2">
+<h3 data-number="9.7.2" class="anchored" data-anchor-id="watching-a-thread-move-through-the-three-states"><span class="header-section-number">9.7.2</span> Watching a thread move through the three states</h3>
+<p>We can’t ask Python “are you Ready or Running right now?” — those are OS-internal (see the Q&amp;A below). But we <em>can</em> instrument the moments a thread enters and leaves a state we control, stamp each with a clock, and reconstruct its timeline. We use <code>time.perf_counter()</code> — the monotonic, high-resolution clock — exactly because we’re measuring <em>elapsed durations</em>, where the wall clock can’t be trusted.</p>
+<div id="2e723cf8" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>start <span class="op">=</span> time.perf_counter()</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>events <span class="op">=</span> []                         <span class="co"># (thread_name, state, t_enter, t_leave)</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>events_lock <span class="op">=</span> threading.Lock()      <span class="co"># a "one thread at a time" guard for the shared</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>                                    <span class="co"># list (it's on the heap!). Why this is needed —</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>                                    <span class="co"># and what a Lock is — is Chapter 4; here just</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>                                    <span class="co"># read it as "don't let two threads append at once."</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record(name, state, t0, t1):</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> events_lock:</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>        events.append((name, state, t0 <span class="op">-</span> start, t1 <span class="op">-</span> start))</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> life_of_a_thread(name, work_before, wait, work_after):</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># RUNNING: do a little CPU work</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>    t0 <span class="op">=</span> time.perf_counter()</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>    <span class="bu">sum</span>(i<span class="op">*</span>i <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(work_before))</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>    t1 <span class="op">=</span> time.perf_counter()<span class="op">;</span>  record(name, <span class="st">"Running"</span>, t0, t1)</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>    <span class="co"># BLOCKED: voluntarily wait (sleep stands in for I/O / a lock)</span></span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>    t0 <span class="op">=</span> time.perf_counter()</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>    time.sleep(wait)</span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>    t1 <span class="op">=</span> time.perf_counter()<span class="op">;</span>  record(name, <span class="st">"Blocked"</span>, t0, t1)</span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>    <span class="co"># RUNNING again: finish up</span></span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>    t0 <span class="op">=</span> time.perf_counter()</span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>    <span class="bu">sum</span>(i<span class="op">*</span>i <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(work_after))</span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>    t1 <span class="op">=</span> time.perf_counter()<span class="op">;</span>  record(name, <span class="st">"Running"</span>, t0, t1)</span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>threads <span class="op">=</span> [</span>
+<span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>    threading.Thread(target<span class="op">=</span>life_of_a_thread, args<span class="op">=</span>(<span class="st">"T1"</span>, <span class="dv">200_000</span>, <span class="fl">0.15</span>, <span class="dv">120_000</span>)),</span>
+<span id="cb12-33"><a href="#cb12-33" aria-hidden="true" tabindex="-1"></a>    threading.Thread(target<span class="op">=</span>life_of_a_thread, args<span class="op">=</span>(<span class="st">"T2"</span>, <span class="dv">120_000</span>, <span class="fl">0.10</span>, <span class="dv">200_000</span>)),</span>
+<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a>    threading.Thread(target<span class="op">=</span>life_of_a_thread, args<span class="op">=</span>(<span class="st">"T3"</span>, <span class="dv">160_000</span>, <span class="fl">0.20</span>, <span class="dv">160_000</span>)),</span>
+<span id="cb12-35"><a href="#cb12-35" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb12-36"><a href="#cb12-36" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> threads: t.start()         <span class="co"># all three -&gt; Ready, then Running/Blocked</span></span>
+<span id="cb12-37"><a href="#cb12-37" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> threads: t.join()</span>
+<span id="cb12-38"><a href="#cb12-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-39"><a href="#cb12-39" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, state, a, b <span class="kw">in</span> <span class="bu">sorted</span>(events, key<span class="op">=</span><span class="kw">lambda</span> e: e[<span class="dv">2</span>]):</span>
+<span id="cb12-40"><a href="#cb12-40" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">  </span><span class="sc">{</span>state<span class="sc">:8s}</span><span class="ss">  </span><span class="sc">{</span>a<span class="op">*</span><span class="dv">1000</span><span class="sc">:6.1f}</span><span class="ss"> ms -&gt; </span><span class="sc">{</span>b<span class="op">*</span><span class="dv">1000</span><span class="sc">:6.1f}</span><span class="ss"> ms"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  T1  Running      0.5 ms -&gt;    7.7 ms
+  T1  Blocked      7.7 ms -&gt;  157.8 ms
+  T2  Running      7.9 ms -&gt;   11.9 ms
+  T2  Blocked     11.9 ms -&gt;  111.9 ms
+  T3  Running     12.0 ms -&gt;   17.6 ms
+  T3  Blocked     17.6 ms -&gt;  217.6 ms
+  T2  Running    111.9 ms -&gt;  120.3 ms
+  T1  Running    157.8 ms -&gt;  162.6 ms
+  T3  Running    217.6 ms -&gt;  223.5 ms</code></pre>
+</div>
+</div>
+<p>Notice in the printout that the three <strong>Blocked</strong> stretches <em>overlap in time</em> — all three threads sleep at once. That overlap is the entire payoff of threading for waiting work.</p>
+</section>
+</section>
+<section id="the-visualization-a-threads-life-as-a-timeline" class="level2" data-number="9.8">
+<h2 data-number="9.8" class="anchored" data-anchor-id="the-visualization-a-threads-life-as-a-timeline"><span class="header-section-number">9.8</span> 6. The visualization — a thread’s life as a timeline</h2>
+<p>The clearest way to <em>see</em> the three states is a timeline: one row per thread, colored bars for each state segment. This is the same data we just recorded, drawn as a Gantt-style chart.</p>
+<div id="3cd1d0cf" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>COLORS <span class="op">=</span> {<span class="st">"Running"</span>: <span class="st">"#4CAF50"</span>, <span class="st">"Blocked"</span>: <span class="st">"#F44336"</span>, <span class="st">"Ready"</span>: <span class="st">"#FFC107"</span>}</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="co"># rows, top to bottom, by thread name</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>names <span class="op">=</span> [<span class="st">"T1"</span>, <span class="st">"T2"</span>, <span class="st">"T3"</span>]</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>row_of <span class="op">=</span> {name: i <span class="cf">for</span> i, name <span class="kw">in</span> <span class="bu">enumerate</span>(<span class="bu">reversed</span>(names))}</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.5</span>))</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, state, a, b <span class="kw">in</span> events:</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    ax.broken_barh([(a <span class="op">*</span> <span class="dv">1000</span>, (b <span class="op">-</span> a) <span class="op">*</span> <span class="dv">1000</span>)],</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>                   (row_of[name] <span class="op">-</span> <span class="fl">0.35</span>, <span class="fl">0.7</span>),</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>                   facecolors<span class="op">=</span>COLORS[state], edgecolor<span class="op">=</span><span class="st">"white"</span>)</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(<span class="bu">len</span>(names)))</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>ax.set_yticklabels(<span class="bu">list</span>(<span class="bu">reversed</span>(names)))</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"time (ms since start)"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"thread"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">True</span>, axis<span class="op">=</span><span class="st">"x"</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a><span class="co"># a small legend built from the palette</span></span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>handles <span class="op">=</span> [plt.Rectangle((<span class="dv">0</span>, <span class="dv">0</span>), <span class="dv">1</span>, <span class="dv">1</span>, color<span class="op">=</span>COLORS[s]) <span class="cf">for</span> s <span class="kw">in</span> (<span class="st">"Running"</span>, <span class="st">"Blocked"</span>)]</span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>ax.legend(handles, (<span class="st">"Running"</span>, <span class="st">"Blocked"</span>), loc<span class="op">=</span><span class="st">"upper right"</span>, ncol<span class="op">=</span><span class="dv">2</span>, framealpha<span class="op">=</span><span class="fl">0.9</span>)</span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="01_what_is_a_thread_files/figure-html/cell-8-output-1.png" width="853" height="325" class="figure-img"></p>
+<figcaption>Three threads moving through Running (green) and Blocked (red) over time. The Blocked stretches overlap — all three wait simultaneously, which is exactly why threaded I/O finishes in the time of the longest single wait, not the sum of them.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Read the picture the way the OS does: each row is one cook’s day, green where they’re actually cooking (on a core), red where they’ve stepped aside to wait. The red bars stacking up at the same time is concurrency made visible — three waits happening <em>together</em> instead of one after another.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-14-contents" aria-controls="callout-14" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ An honest caveat about this figure
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-14" class="callout-14-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>We colored only <strong>Running</strong> and <strong>Blocked</strong>, because those are the moments our Python code can actually timestamp. The true <strong>Ready</strong> state — <em>able to run but queued, waiting for a free core</em> — happens inside the OS scheduler and is invisible from Python. In reality there are slivers of <em>Ready</em> squeezed between these bars (and inside the green ones, since CPython’s GIL lets only one thread run Python bytecode at a time, so the others are briefly Ready even while “Running”). The figure is an honest view of <em>what we can observe</em>, not a claim that there’s zero Ready time. The GIL — the reason those green bars don’t truly overlap for CPU work — is its own chapter.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="software-threads-vs.-hardware-threads-and-what-hyper-threading-really-is" class="level2" data-number="9.9">
+<h2 data-number="9.9" class="anchored" data-anchor-id="software-threads-vs.-hardware-threads-and-what-hyper-threading-really-is"><span class="header-section-number">9.9</span> 7. Software threads vs.&nbsp;hardware threads — and what Hyper-Threading really is</h2>
+<p>Everything so far has been about <strong>software threads</strong> — the OS abstraction we create with <code>threading.Thread</code>. You can make thousands of them; the OS scheduler time-slices them onto whatever cores exist. But how many can <em>physically</em> run at the same instant? That’s a <strong>hardware</strong> question, and the answer is where Hyper-Threading enters.</p>
+<p>A single physical core spends a surprising amount of time <strong>stalled</strong> — waiting on a cache miss, a memory fetch, a mispredicted branch — with its expensive execution units sitting idle. Hardware multithreading is the CPU’s own trick for filling those gaps: keep more than one thread’s state <em>inside the core</em> so that when one thread stalls, the core has another thread’s work ready to run instead of going idle. CPU designers have done this three ways:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Hardware approach</th>
+<th>How it shares the core</th>
+<th>When it switches threads</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Coarse-grained</strong> (block)</td>
+<td>one thread runs; another is held ready</td>
+<td>only on a <em>long</em> stall (e.g.&nbsp;cache miss)</td>
+</tr>
+<tr class="even">
+<td><strong>Fine-grained</strong> (interleaved)</td>
+<td>threads take turns cycle by cycle</td>
+<td><strong>every clock cycle</strong>, round-robin</td>
+</tr>
+<tr class="odd">
+<td><strong>Simultaneous (SMT)</strong></td>
+<td>multiple threads’ instructions issue <strong>together</strong></td>
+<td>no switch — they run <em>in the same cycle</em></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Intel’s Hyper-Threading is the third one: SMT.</strong> A modern superscalar core can issue several instructions per cycle but rarely finds enough independent work in <em>one</em> thread to keep all its units busy. SMT exposes one physical core to the OS as <strong>two logical cores</strong> by duplicating only the cheap, thread-private state — the architectural <strong>registers and program counter</strong> (exactly the private elements from §2!) — while <strong>sharing</strong> the expensive machinery: execution units, caches, branch predictors. Two threads then feed instructions into the same core simultaneously; whenever one leaves a unit idle, the other’s instructions fill it.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>The mental model for Hyper-Threading
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A Hyper-Threaded core is <strong>one kitchen with two cooks who share all the equipment</strong> — two sets of hands (registers + PC) but one oven, one stove, one set of knives (execution units + caches). When cook A is waiting for the oven, cook B uses the knives. You get <em>more done</em> than one cook, but <strong>nowhere near two full kitchens</strong> — because the equipment is shared, not duplicated.</p>
+<p>So a 4-core / 8-thread Hyper-Threaded CPU is <strong>not</strong> 8 cores. It’s 4 real cores, each pretending to be 2. Typical real-world gain is roughly <strong>15–30%</strong> on suitable mixed workloads — not 100% — and for code that already saturates the execution units (tight CPU-bound number crunching), the two logical threads just compete for the same units and the gain can be near zero or even slightly negative.</p>
+</div>
+</div>
+<p>Python sees the <em>logical</em> count. <code>os.cpu_count()</code> reports logical processors — Hyper-Threads included — which is why a machine “with 4 cores” often reports 8:</p>
+<div id="4fd49e60" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"logical CPUs visible to Python (incl. Hyper-Threads): </span><span class="sc">{</span>os<span class="sc">.</span>cpu_count()<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>logical CPUs visible to Python (incl. Hyper-Threads): 32</code></pre>
+</div>
+</div>
+<p>This connects three things you now know. <strong>Software threads</strong> (this chapter) are scheduled by the OS onto <strong>logical CPUs</strong>, which sit on <strong>physical cores</strong> that may be <strong>SMT/Hyper-Threaded</strong>. None of it grants CPython true parallel <em>Python</em> execution, though — that’s still capped by the <strong>GIL</strong>, regardless of how many cores or Hyper-Threads you have. The next chapters pick up exactly there.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-16-contents" aria-controls="callout-16" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Show the detail: how SMT differs from just “more cores,” and who uses what
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-16" class="callout-16-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Coarse-grained</strong> multithreading only switches on an expensive stall, so a single thread runs at full speed until it hits, say, a cache miss — then the core swaps to a waiting thread while the miss is serviced. Cheap to build, but it does nothing for the many <em>short</em> idle slots.</li>
+<li><strong>Fine-grained</strong> (a <em>barrel processor</em>) rotates threads every cycle. It hides short stalls beautifully and gives very predictable latency, which is why throughput-oriented chips like Sun/Oracle’s <strong>UltraSPARC T-series (Niagara)</strong> used it — but any single thread runs slowly because it only gets every Nth cycle.</li>
+<li><strong>SMT</strong> is the most aggressive: it doesn’t switch at all, it issues from multiple threads <em>in the same cycle</em> into a wide superscalar core. Intel calls its 2-way SMT <strong>Hyper-Threading</strong>; <strong>AMD</strong> (Zen) also does 2-way SMT; <strong>IBM POWER</strong> goes further with <strong>SMT4 and SMT8</strong> (4 and 8 threads per core).</li>
+</ul>
+<p>The key distinction from real cores: <strong>SMT shares execution units</strong>, so two SMT threads contend for the same hardware. Two <em>physical</em> cores each have their own units and can both run flat-out. That’s the whole reason Hyper-Threading’s speedup is a fraction of a true core’s.</p>
+<p><strong>Security footnote:</strong> because SMT siblings <em>share</em> caches and units, one thread can sometimes infer another’s activity through timing — the basis of side-channel attacks (e.g.&nbsp;<em>PortSmash</em>, and the L1TF/MDS family). Some security-sensitive deployments disable Hyper-Threading for exactly this reason.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="qa-from-the-field" class="level2" data-number="9.10">
+<h2 data-number="9.10" class="anchored" data-anchor-id="qa-from-the-field"><span class="header-section-number">9.10</span> Q&amp;A from the field</h2>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-17-contents" aria-controls="callout-17" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: If a thread “has” a program counter, registers, and a stack — but the CPU only has one set of registers per core, how do they all fit?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-17" class="callout-17-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>They don’t fit at once — they take turns. The CPU has one physical set of registers per core, and exactly one thread’s values live in them <em>while that thread is Running</em>. The moment the scheduler switches threads, it <strong>saves</strong> the outgoing thread’s register values into memory (part of its saved context) and <strong>loads</strong> the incoming thread’s. So “a thread has registers” really means “a thread has a <em>saved copy</em> of register values that gets loaded into the real registers when it’s that thread’s turn.” The PC and stack pointer ride along in that saved context. That save/load is the context switch — and the whole reason thread switches are cheap is that the memory map doesn’t have to be swapped too.</p>
+<p><strong>The private state is real; it just lives in the CPU only during the thread’s turn, and in memory the rest of the time.</strong></p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-18-contents" aria-controls="callout-18" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: Why can’t I read a thread’s Ready/Running/Blocked state from Python?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-18" class="callout-18-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Because those states live in the <strong>operating system’s scheduler</strong>, not in the Python object. The <code>threading.Thread</code> object knows coarse facts — <code>is_alive()</code>, whether it’s started, whether it’s a daemon — but “is this thread on a core <em>right now</em> or queued behind another?” changes microsecond to microsecond inside the kernel, far below Python. By the time Python could read it, it would already be stale. To actually observe scheduling states you need OS-level tools (<code>top -H</code>, <code>htop</code>, <code>perf</code>, a profiler) that read kernel data. That’s why our timeline instruments the <em>boundaries we cause</em> (start work, start sleeping) rather than polling a “state” attribute — there isn’t one.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-19-contents" aria-controls="callout-19" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: My CPU shows “8 threads” — can I run 8 Python threads truly in parallel then?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-19" class="callout-19-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Two different “threads” are colliding in that sentence, and separating them answers it. The “8 threads” your CPU reports are <strong>hardware threads</strong> (logical CPUs) — 4 physical cores × 2 Hyper-Threads, say (§7). The threads you make with <code>threading.Thread</code> are <strong>software threads</strong>. The OS <em>can</em> place 8 software threads onto those 8 logical CPUs at once — so for <strong>I/O-bound</strong> work (all of them mostly Blocked, waiting), yes, you effectively get the overlap.</p>
+<p>But for <strong>CPU-bound Python code</strong>, no — and not because of the hardware. CPython’s <strong>GIL</strong> lets only <strong>one thread execute Python bytecode at a time</strong>, no matter how many cores or Hyper-Threads exist. Your 8 hardware threads sit mostly idle while your Python threads queue up behind the one lock. That’s why the overview chapter sent CPU work to <em>processes</em> (each with its own interpreter, its own GIL) rather than threads. The hardware was never the bottleneck for Python crunching — the interpreter is.</p>
+<p><strong>Hardware threads set the ceiling for <em>physical</em> parallelism; the GIL sets a <em>lower</em> ceiling for parallel <em>Python</em> specifically.</strong></p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-20-contents" aria-controls="callout-20" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: Is the “main thread” special, or just the first one?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-20" class="callout-20-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Mostly just the first one — but with a couple of real privileges. It’s created by the interpreter at startup (you never call <code>start()</code> on it), it’s where signal handlers run, and in many GUI/async frameworks certain operations <em>must</em> happen on it. For plain threading, though, it behaves like any other thread: it has its own PC, registers, and stack, it can be Running or Blocked, and when you <code>.join()</code> a worker, the <strong>main thread itself goes Blocked</strong> until the worker finishes. The program stays alive as long as any non-daemon thread (main included) is still running.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercises" class="level2" data-number="9.11">
+<h2 data-number="9.11" class="anchored" data-anchor-id="exercises"><span class="header-section-number">9.11</span> Exercises</h2>
+<section id="exercise-1-count-your-starting-threads" class="level3" data-number="9.11.1">
+<h3 data-number="9.11.1" class="anchored" data-anchor-id="exercise-1-count-your-starting-threads"><span class="header-section-number">9.11.1</span> Exercise 1: Count your starting threads</h3>
+<p><strong>Task.</strong> Before creating any threads of your own, print <code>threading.active_count()</code> and the names from <code>threading.enumerate()</code>. Then start two workers that each <code>time.sleep(1)</code>, and print the count <em>again from the main thread</em> while they’re still alive (start them, then print, then join).</p>
+<p><strong>Hint.</strong> Print <em>between</em> <code>start()</code> and <code>join()</code> to catch them while they’re alive.</p>
+<p><strong>Expected output.</strong> 1 thread at first (main); 3 while the two workers are alive; back to 1 after joining.</p>
+<div id="b030c485" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Expected: 1 -&gt; 3 -&gt; 1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-2-prove-the-stack-is-private" class="level3" data-number="9.11.2">
+<h3 data-number="9.11.2" class="anchored" data-anchor-id="exercise-2-prove-the-stack-is-private"><span class="header-section-number">9.11.2</span> Exercise 2: Prove the stack is private</h3>
+<p><strong>Task.</strong> Write a function that takes a <code>name</code>, sets a <strong>local</strong> variable <code>note = name</code>, sleeps a random short time, then prints <code>note</code>. Start it in three threads with three different names. Confirm each prints its <em>own</em> name — proof that the local lived on a private stack and was never overwritten by the others.</p>
+<p><strong>Hint.</strong> Use <code>random.uniform(0, 0.2)</code> for the sleep so the threads interleave; <code>import random</code>.</p>
+<div id="d89640d2" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Expected: each thread prints the name it was given, never another's.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-3-make-the-blocked-bars-longer" class="level3" data-number="9.11.3">
+<h3 data-number="9.11.3" class="anchored" data-anchor-id="exercise-3-make-the-blocked-bars-longer"><span class="header-section-number">9.11.3</span> Exercise 3: Make the Blocked bars longer</h3>
+<p><strong>Task.</strong> Take the timeline demo from §5 and increase each thread’s <code>wait</code> to a different value (say 0.1, 0.3, 0.5 s). Re-render the figure. Predict <em>before running</em>: will the three threads still finish at about the same time, or will the total now be set by the longest wait?</p>
+<p><strong>Hint.</strong> With <code>.join()</code> on all three, the program ends only when the <em>last</em> one finishes — which is whichever has the longest total Running + Blocked time.</p>
+<div id="94ae17c4" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Expected: total wall-clock ≈ the single longest thread, not the sum.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="where-this-fits" class="level2" data-number="9.12">
+<h2 data-number="9.12" class="anchored" data-anchor-id="where-this-fits"><span class="header-section-number">9.12</span> Where this fits</h2>
+<p>You now know what a thread actually <em>is</em> — a privately-owned <strong>(program counter, registers, stack)</strong> riding inside a <strong>shared</strong> process, scheduled by the OS through <strong>Ready → Running → Blocked</strong>. To <em>see</em> it, we borrowed the bare minimum of two tools without explaining them: <code>Thread</code>/<code>start</code>/<code>join</code> to make a worker, and a <code>Lock</code> to guard a shared list. The next chapters turn each of those from “borrowed tool” into “subject”:</p>
+<ul>
+<li><strong><a href="../concurrency/02_thread_class_and_workers.html">Chapter 2 — The Thread class &amp; workers</a></strong> is next: it teaches <code>Thread</code> properly — target vs.&nbsp;subclass, passing data in, getting results out, <code>join(timeout)</code>, daemon threads, and the traps — and builds the first thread of our running example — a data producer feeding a processing pipeline.</li>
+<li><strong>The shared heap is where threads collide.</strong> Two threads writing the same object with no coordination corrupt it — a <strong>race condition</strong> (Chapter 3) — which is <em>why</em> the <code>Lock</code> above existed (Chapter 4).</li>
+<li><strong>The GIL</strong> — why those green “Running” bars can’t truly overlap for <em>CPU</em> work in CPython, yet threads still win big for <em>I/O</em> — gets its own chapter (Chapter 8).</li>
+</ul>
+<p>All of it flows from the one arrangement this chapter drew: <strong>private fingers, shared kitchen.</strong></p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../socket/07_admach_realtime_architecture.html" class="pagination-link" aria-label="Admach Real-Time Architecture — what the system *should* look like">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Admach Real-Time Architecture — what the system <em>should</em> look like</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../concurrency/02_thread_class_and_workers.html" class="pagination-link" aria-label="The Thread class — creating and managing workers">
+        <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Advanced Python Programming</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with Quarto</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

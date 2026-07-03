@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>11&nbsp; The race condition — when sharing goes wrong – Advanced Python Programming</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../concurrency/04_lock_and_rlock.html" rel="next">
+<link href="../concurrency/02_thread_class_and_workers.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-d5e79adbea592b198364091c1ec751c3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<meta name="mermaid-theme" content="default">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar docked quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../concurrency/01_what_is_a_thread.html">Concurrency — Threads in Depth</a></li><li class="breadcrumb-item"><a href="../concurrency/03_race_conditions.html"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Advanced Python Programming</a> 
+        <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Python Foundations</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundations/01_how_python_runs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking Fundamentals</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/01_networking_handson.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/02_socket_basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/03_websockets_and_socketio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/04_python_concurrency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Python Concurrency — threads, processes, and the async event loop</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/05_websocket_programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">WebSocket Programming — build it, run it, watch it push</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking in Admach</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/06_admach_sockets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Sockets in Admach — applying the basics to the real inspection system</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/07_admach_realtime_architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Admach Real-Time Architecture — what the system <em>should</em> look like</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Concurrency — Threads in Depth</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/01_what_is_a_thread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/02_thread_class_and_workers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/03_race_conditions.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/04_lock_and_rlock.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#the-whole-picture" id="toc-the-whole-picture" class="nav-link active" data-scroll-target="#the-whole-picture"><span class="header-section-number">11.1</span> The whole picture</a></li>
+  <li><a href="#the-intuition-two-cooks-one-tally-sheet" id="toc-the-intuition-two-cooks-one-tally-sheet" class="nav-link" data-scroll-target="#the-intuition-two-cooks-one-tally-sheet"><span class="header-section-number">11.2</span> 1. The intuition — two cooks, one tally sheet</a></li>
+  <li><a href="#see-it-break" id="toc-see-it-break" class="nav-link" data-scroll-target="#see-it-break"><span class="header-section-number">11.3</span> 2. See it break</a></li>
+  <li><a href="#why-1-is-not-one-step" id="toc-why-1-is-not-one-step" class="nav-link" data-scroll-target="#why-1-is-not-one-step"><span class="header-section-number">11.4</span> 3. Why — <code>+= 1</code> is not one step</a></li>
+  <li><a href="#what-is-atomic-in-python" id="toc-what-is-atomic-in-python" class="nav-link" data-scroll-target="#what-is-atomic-in-python"><span class="header-section-number">11.5</span> 4. What <em>is</em> atomic in Python?</a></li>
+  <li><a href="#the-race-that-isnt-a-lost-update-check-then-act" id="toc-the-race-that-isnt-a-lost-update-check-then-act" class="nav-link" data-scroll-target="#the-race-that-isnt-a-lost-update-check-then-act"><span class="header-section-number">11.6</span> 5. The race that isn’t a lost update — check-then-act</a></li>
+  <li><a href="#the-running-example-corrupting-the-pipelines-stats" id="toc-the-running-example-corrupting-the-pipelines-stats" class="nav-link" data-scroll-target="#the-running-example-corrupting-the-pipelines-stats"><span class="header-section-number">11.7</span> 6. The running example — corrupting the pipeline’s stats</a></li>
+  <li><a href="#visualization-nondeterminism-made-visible" id="toc-visualization-nondeterminism-made-visible" class="nav-link" data-scroll-target="#visualization-nondeterminism-made-visible"><span class="header-section-number">11.8</span> 7. Visualization — nondeterminism made visible</a></li>
+  <li><a href="#qa-from-the-field" id="toc-qa-from-the-field" class="nav-link" data-scroll-target="#qa-from-the-field"><span class="header-section-number">11.9</span> Q&amp;A from the field</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises"><span class="header-section-number">11.10</span> Exercises</a>
+  <ul class="collapse">
+  <li><a href="#exercise-1-how-the-window-controls-the-damage" id="toc-exercise-1-how-the-window-controls-the-damage" class="nav-link" data-scroll-target="#exercise-1-how-the-window-controls-the-damage"><span class="header-section-number">11.10.1</span> Exercise 1: How the window controls the damage</a></li>
+  <li><a href="#exercise-2-make-the-race-vanish-without-a-lock" id="toc-exercise-2-make-the-race-vanish-without-a-lock" class="nav-link" data-scroll-target="#exercise-2-make-the-race-vanish-without-a-lock"><span class="header-section-number">11.10.2</span> Exercise 2: Make the race vanish without a lock</a></li>
+  <li><a href="#exercise-3-pipeline-expose-the-error-tally-race" id="toc-exercise-3-pipeline-expose-the-error-tally-race" class="nav-link" data-scroll-target="#exercise-3-pipeline-expose-the-error-tally-race"><span class="header-section-number">11.10.3</span> Exercise 3 (Pipeline): expose the error-tally race</a></li>
+  <li><a href="#exercise-4-spot-the-check-then-act-bug" id="toc-exercise-4-spot-the-check-then-act-bug" class="nav-link" data-scroll-target="#exercise-4-spot-the-check-then-act-bug"><span class="header-section-number">11.10.4</span> Exercise 4: Spot the check-then-act bug</a></li>
+  </ul></li>
+  <li><a href="#where-this-fits" id="toc-where-this-fits" class="nav-link" data-scroll-target="#where-this-fits"><span class="header-section-number">11.11</span> Where this fits</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../concurrency/01_what_is_a_thread.html">Concurrency — Threads in Depth</a></li><li class="breadcrumb-item"><a href="../concurrency/03_race_conditions.html"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><em>“I have two processing threads, and each one bumps a shared <code>items_processed</code> counter. Thread A did 100,000 items, thread B did 100,000 items — so the counter should read 200,000. It reads 143,718. Where did 56,282 increments <strong>go</strong>? I didn’t drop any items. The number is just… wrong. And it’s a <em>different</em> wrong number every time I run it.”</em></p>
+</blockquote>
+<p>This is the chapter the last two were building toward. <a href="../concurrency/01_what_is_a_thread.html">Chapter 1</a> told you threads <strong>share the heap</strong>. <a href="../concurrency/02_thread_class_and_workers.html">Chapter 2</a> carefully made sure every example had threads touch only their <em>own</em> data — or had the main thread read a worker’s data strictly <em>after</em> <code>join()</code>. We were tiptoeing around a cliff. This chapter walks straight off it: two running threads writing the <strong>same</strong> object at the <strong>same</strong> time. The result is the <strong>race condition</strong> — the single most important failure mode in all of concurrent programming, and the reason every lock, queue, and primitive in the rest of this part exists.</p>
+<p>We’re going to <strong>make a counter come out wrong on purpose</strong>, dissect <em>exactly</em> which machine steps interleaved to lose those updates, and then answer the question that decides when you’re safe and when you’re doomed: <strong>what, precisely, is atomic in Python?</strong></p>
+<section id="the-whole-picture" class="level2" data-number="11.1">
+<h2 data-number="11.1" class="anchored" data-anchor-id="the-whole-picture"><span class="header-section-number">11.1</span> The whole picture</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart TB
+    S["Two threads share one counter on the heap"]
+    S --&gt; RMW["&lt;code&gt;counter += 1&lt;/code&gt; is NOT one step.&lt;br/&gt;It's THREE: &lt;b&gt;read → add → write&lt;/b&gt;"]
+    RMW --&gt; INT["The OS can switch threads&lt;br/&gt;&lt;b&gt;between&lt;/b&gt; those steps"]
+    INT --&gt; LOST["Both threads read the SAME old value,&lt;br/&gt;both write back old+1 →&lt;br/&gt;&lt;b&gt;one increment vanishes&lt;/b&gt; (lost update)"]
+    LOST --&gt; ND["Different interleaving every run →&lt;br/&gt;&lt;b&gt;different wrong answer&lt;/b&gt; (nondeterministic)"]
+    ND --&gt; FIX["The fix: make read-add-write&lt;br/&gt;&lt;b&gt;indivisible&lt;/b&gt; — a LOCK (next chapter)"]
+    classDef bad fill:#F44336,color:#fff;
+    classDef ok fill:#4CAF50,color:#fff;
+    class RMW,INT,LOST,ND bad;
+    class FIX ok;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="the-intuition-two-cooks-one-tally-sheet" class="level2" data-number="11.2">
+<h2 data-number="11.2" class="anchored" data-anchor-id="the-intuition-two-cooks-one-tally-sheet"><span class="header-section-number">11.2</span> 1. The intuition — two cooks, one tally sheet</h2>
+<p>Two cooks share a single sheet of paper with a number on it: <em>“meals served so far.”</em> Each time a cook serves a meal, they update the tally. But “update the tally” is really three separate physical actions:</p>
+<ol type="1">
+<li><strong>Read</strong> the current number off the sheet (“it says 41”).</li>
+<li><strong>Add one</strong> in your head (“42”).</li>
+<li><strong>Write</strong> the new number back on the sheet (“42”).</li>
+</ol>
+<p>Now imagine cook A reads <code>41</code>, and <em>before A writes <code>42</code> back</em>, cook B also reads <code>41</code> (the sheet still says 41!), adds one, and writes <code>42</code>. Then A writes its <code>42</code>. <strong>Two meals were served, but the tally only went up by one.</strong> The sheet says 42; it should say 43. One meal vanished from the count — not because a meal wasn’t served, but because both cooks based their update on the <em>same stale reading</em>.</p>
+<p>That’s a <strong>race condition</strong>: the final result depends on the exact <em>timing</em> of how two threads’ steps interleave — a race to the paper that nobody knew they were running. And critically, <strong>the meal still got cooked</strong> (the work happened); only the <em>shared bookkeeping</em> got corrupted. Hold onto that — it’s why a race in our pipeline loses <em>count</em> of items without dropping any actual item.</p>
+</section>
+<section id="see-it-break" class="level2" data-number="11.3">
+<h2 data-number="11.3" class="anchored" data-anchor-id="see-it-break"><span class="header-section-number">11.3</span> 2. See it break</h2>
+<p>Let’s reproduce it. Two threads, each adding 1 to a shared <code>counter</code> one hundred thousand times. The correct answer is obviously <code>200000</code>.</p>
+<p>First, the honest engineering note, because it matters:</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Why we add a tiny <code>sleep</code> in the middle of these demos
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In CPython a thread switch happens only at certain moments, so a tight increment loop often races through its whole read-modify-write <em>between</em> switches — meaning the bug exists but <strong>shows up only intermittently</strong>. That intermittency is exactly what makes races dangerous: the code “works” a thousand times, then corrupts data in production. To make the bug <strong>reliably visible</strong> in a book build, we insert a microscopic <code>time.sleep(...)</code> <em>between the read and the write</em>. That stretches the race window so the collision the OS would otherwise produce only occasionally happens on almost every iteration. We are not <em>creating</em> the bug — we’re making an always-present bug fire on cue. Remove the <code>sleep</code> and the race becomes intermittent again, <strong>not gone</strong>.</p>
+</div>
+</div>
+<div id="43a85c66" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>counter <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add_many(how_many):</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">global</span> counter</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(how_many):</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="co"># We write the increment as its real steps, because that's literally</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="co"># what `counter += 1` compiles to (proven in §3). The sleep in the</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        <span class="co"># middle widens the race window so the lost update happens reliably.</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        current <span class="op">=</span> counter        <span class="co"># 1. READ the shared value</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        time.sleep(<span class="fl">1e-5</span>)         <span class="co">#    ← another thread can read the SAME value here</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        counter <span class="op">=</span> current <span class="op">+</span> <span class="dv">1</span>    <span class="co"># 2. WRITE back — possibly clobbering its update</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">2_000</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>a <span class="op">=</span> threading.Thread(target<span class="op">=</span>add_many, args<span class="op">=</span>(N,), name<span class="op">=</span><span class="st">"Proc-A"</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> threading.Thread(target<span class="op">=</span>add_many, args<span class="op">=</span>(N,), name<span class="op">=</span><span class="st">"Proc-B"</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>a.start()<span class="op">;</span> b.start()</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>a.join()<span class="op">;</span> b.join()</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"expected : </span><span class="sc">{</span><span class="dv">2</span> <span class="op">*</span> N<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"actual   : </span><span class="sc">{</span>counter<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"LOST     : </span><span class="sc">{</span><span class="dv">2</span> <span class="op">*</span> N <span class="op">-</span> counter<span class="sc">}</span><span class="ss"> updates vanished into the race"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>expected : 4000
+actual   : 2001
+LOST     : 1999 updates vanished into the race</code></pre>
+</div>
+</div>
+<p>The counter is <strong>well under 4,000</strong>, and if you ran it again you’d get a <em>different</em> wrong number. No work was skipped — every loop iteration ran — but thousands of increments overwrote each other. That gap is the lost-update race, live.</p>
+</section>
+<section id="why-1-is-not-one-step" class="level2" data-number="11.4">
+<h2 data-number="11.4" class="anchored" data-anchor-id="why-1-is-not-one-step"><span class="header-section-number">11.4</span> 3. Why — <code>+= 1</code> is not one step</h2>
+<p>The whole bug rests on one fact people refuse to believe: <strong><code>counter += 1</code> is not a single, indivisible operation.</strong> It’s three. We don’t have to take that on faith — Python’s <code>dis</code> module shows us the actual bytecode the interpreter runs:</p>
+<div id="7a31b653" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> dis</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> increment():</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">global</span> counter</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    counter <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>dis.dis(increment)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  3           0 RESUME                   0
+
+  5           2 LOAD_GLOBAL              0 (counter)
+             12 LOAD_CONST               1 (1)
+             14 BINARY_OP               13 (+=)
+             18 STORE_GLOBAL             0 (counter)
+             20 RETURN_CONST             0 (None)</code></pre>
+</div>
+</div>
+<p>Read the disassembly: there’s a <strong><code>LOAD_GLOBAL</code></strong> (read <code>counter</code>), a load of the constant <code>1</code>, a <strong><code>BINARY_OP</code></strong> (the add), and a <strong><code>STORE_GLOBAL</code></strong> (write <code>counter</code> back). Four bytecodes; at minimum a <strong>read, an add, and a write</strong> — three logically distinct steps, with gaps between them where the GIL can hand the CPU to another thread.</p>
+<p>Here’s the fatal interleaving spelled out. Both threads start with <code>counter == 41</code>:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Time</th>
+<th>Thread A</th>
+<th>Thread B</th>
+<th><code>counter</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><strong>read</strong> → sees 41</td>
+<td></td>
+<td>41</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td></td>
+<td><strong>read</strong> → sees 41</td>
+<td>41</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>add → 42 (in A’s head)</td>
+<td></td>
+<td>41</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td></td>
+<td>add → 42 (in B’s head)</td>
+<td>41</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><strong>write</strong> 42</td>
+<td></td>
+<td>42</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td></td>
+<td><strong>write</strong> 42</td>
+<td>42</td>
+</tr>
+</tbody>
+</table>
+<p>Two increments happened. <code>counter</code> went <code>41 → 42</code>, not <code>41 → 43</code>. <strong>B’s read at step 2 was stale</strong> — it read before A’s write at step 5 — so B’s write at step 6 clobbered A’s. One update lost. Multiply that by the thousands of times this window opens across 200,000 iterations, and you get the missing ten-thousands.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: Why doesn’t the GIL prevent this? I thought only one thread runs at a time.
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The GIL guarantees only one thread runs Python bytecode <em>at a time</em> — but a race doesn’t need two threads running <em>simultaneously</em>. It only needs the OS to <strong>switch threads between two of the bytecodes</strong> that make up <code>counter += 1</code>. The GIL is happy to be released after <code>LOAD_GLOBAL</code> and handed to the other thread <em>before</em> <code>STORE_GLOBAL</code> runs. So thread A reads, the GIL switches, thread B reads-adds-writes, the GIL switches back, and A writes its now-stale value. One-at-a-time execution does <strong>not</strong> mean each <em>line</em> of your code is indivisible. The GIL makes individual <em>bytecodes</em> atomic, not your <em>statements</em>. That gap — bytecode-atomic vs statement-atomic — is the entire bug, and §4 maps exactly where it bites.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="what-is-atomic-in-python" class="level2" data-number="11.5">
+<h2 data-number="11.5" class="anchored" data-anchor-id="what-is-atomic-in-python"><span class="header-section-number">11.5</span> 4. What <em>is</em> atomic in Python?</h2>
+<p>So when are you safe? The practical rule of thumb under CPython’s GIL: <strong>a single bytecode operation is atomic; anything that takes more than one is not.</strong> That gives a usable (but treacherous) table:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Operation</th>
+<th>Atomic under the GIL?</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>x = value</code> (plain assignment)</td>
+<td>✅ yes</td>
+<td>one <code>STORE</code></td>
+</tr>
+<tr class="even">
+<td><code>list.append(x)</code>, <code>list.pop()</code></td>
+<td>✅ yes</td>
+<td>one C-level call holding the GIL</td>
+</tr>
+<tr class="odd">
+<td><code>d[key] = value</code> (set existing-style)</td>
+<td>✅ yes</td>
+<td>one <code>STORE_SUBSCR</code></td>
+</tr>
+<tr class="even">
+<td><code>x += 1</code>, <code>d[k] += 1</code>, <code>x = x + 1</code></td>
+<td>❌ <strong>no</strong></td>
+<td>read <strong>and</strong> write — multiple steps</td>
+</tr>
+<tr class="odd">
+<td><code>if k not in d: d[k] = ...</code> (check-then-act)</td>
+<td>❌ <strong>no</strong></td>
+<td>the state can change between check and act</td>
+</tr>
+<tr class="even">
+<td><code>a, b = b, a</code> involving shared vars</td>
+<td>❌ <strong>no</strong></td>
+<td>multiple loads/stores</td>
+</tr>
+<tr class="odd">
+<td>reading <em>then</em> writing <em>any</em> shared variable</td>
+<td>❌ <strong>no</strong></td>
+<td>the gap is the race</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Do not build on this table
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>It is real, but it’s a <strong>trap to rely on</strong>, for three reasons: 1. <strong>It’s CPython-specific and unspecified.</strong> It’s an accident of the current implementation, not a language guarantee. It has changed across versions. 2. <strong>It evaporates without the GIL.</strong> In <strong>free-threaded Python</strong> (3.13+, Chapter 8), threads run Python bytecode <em>truly in parallel</em>, so even some single-bytecode operations need protection. Code that “worked” because of GIL-atomicity can start corrupting data. 3. <strong>Real logic is never one operation.</strong> “Increment a counter,” “add to a dict if absent,” “update two related fields together” — all multi-step. The moment your invariant spans more than one bytecode, atomicity can’t save you.</p>
+<p><strong>The professional default: if two threads share mutable data and at least one writes, protect every access with a lock — don’t reason about bytecode.</strong> Reserve the atomic table for understanding <em>why</em> races happen, not for deciding to skip a lock.</p>
+</div>
+</div>
+</section>
+<section id="the-race-that-isnt-a-lost-update-check-then-act" class="level2" data-number="11.6">
+<h2 data-number="11.6" class="anchored" data-anchor-id="the-race-that-isnt-a-lost-update-check-then-act"><span class="header-section-number">11.6</span> 5. The race that isn’t a lost update — check-then-act</h2>
+<p>Lost updates are the famous race, but there’s a sneakier family: <strong>check-then-act</strong>, where two threads both check a condition, both see it’s safe to proceed, and both act — when only one should have. No counter is “lost”; instead an action happens <em>twice</em>, or on stale assumptions.</p>
+<div id="4a9e586e" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>cache <span class="op">=</span> {}</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>init_count <span class="op">=</span> <span class="dv">0</span>                       <span class="co"># how many times we (wrongly) initialized</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_or_create(key):</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">global</span> init_count</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> key <span class="kw">not</span> <span class="kw">in</span> cache:             <span class="co"># CHECK  ← every thread can pass this at once</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        time.sleep(<span class="fl">1e-3</span>)             <span class="co">#   widen the window: all threads get past CHECK</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> <span class="ss">f"created-by-</span><span class="sc">{</span>threading<span class="sc">.</span>current_thread()<span class="sc">.</span>name<span class="sc">}</span><span class="ss">"</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        init_count <span class="op">+=</span> <span class="dv">1</span>              <span class="co"># ACT    ← so creation happens MORE THAN ONCE</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        cache[key] <span class="op">=</span> value</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>threads <span class="op">=</span> [threading.Thread(target<span class="op">=</span>get_or_create, args<span class="op">=</span>(<span class="st">"config"</span>,),</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>                            name<span class="op">=</span><span class="ss">f"T</span><span class="sc">{</span>i<span class="sc">}</span><span class="ss">"</span>) <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">8</span>)]</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> threads: t.start()</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> threads: t.join()</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"cache initialized </span><span class="sc">{</span>init_count<span class="sc">}</span><span class="ss"> time(s) — we wanted exactly 1"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>cache initialized 8 time(s) — we wanted exactly 1</code></pre>
+</div>
+</div>
+<p>Eight threads, one key — yet it gets “created” more than once, because several threads passed the <code>if key not in cache</code> check <em>before any of them wrote</em>. In real code this double-creates database connections, opens duplicate files, or double-charges a customer. <strong>The check and the act must be one indivisible unit</strong> — which, again, is a lock.</p>
+</section>
+<section id="the-running-example-corrupting-the-pipelines-stats" class="level2" data-number="11.7">
+<h2 data-number="11.7" class="anchored" data-anchor-id="the-running-example-corrupting-the-pipelines-stats"><span class="header-section-number">11.7</span> 6. The running example — corrupting the pipeline’s stats</h2>
+<p>Now the bug in <em>our</em> system. Two worker threads pull items and update shared statistics: total items processed, and a count of items that failed validation. Without protection, both counters race.</p>
+<div id="09b7a3fd" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co"># shared statistics for the whole pipeline (on the heap, seen by all threads)</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>stats <span class="op">=</span> {<span class="st">"items_processed"</span>: <span class="dv">0</span>, <span class="st">"errors_found"</span>: <span class="dv">0</span>}</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process_items(n, error_every):</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Pretend to process n items; tally results into the SHARED stats."""</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        <span class="co"># --- the actual "processing" would go here (each item IS handled) ---</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        <span class="co"># --- but the shared bookkeeping races: ---</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>        seen <span class="op">=</span> stats[<span class="st">"items_processed"</span>]      <span class="co"># READ</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>        time.sleep(<span class="fl">5e-5</span>)                      <span class="co"># race window (stand-in for real work)</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>        stats[<span class="st">"items_processed"</span>] <span class="op">=</span> seen <span class="op">+</span> <span class="dv">1</span>  <span class="co"># WRITE  — clobbers the other thread</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> i <span class="op">%</span> error_every <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>            stats[<span class="st">"errors_found"</span>] <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>ITEMS <span class="op">=</span> <span class="dv">1_000</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>workers <span class="op">=</span> [</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    threading.Thread(target<span class="op">=</span>process_items, args<span class="op">=</span>(ITEMS, <span class="dv">7</span>), name<span class="op">=</span><span class="st">"Worker-A"</span>),</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    threading.Thread(target<span class="op">=</span>process_items, args<span class="op">=</span>(ITEMS, <span class="dv">7</span>), name<span class="op">=</span><span class="st">"Worker-B"</span>),</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> w <span class="kw">in</span> workers: w.start()</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> w <span class="kw">in</span> workers: w.join()</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"items actually processed by the two threads : </span><span class="sc">{</span><span class="dv">2</span> <span class="op">*</span> ITEMS<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"items_processed says                        : </span><span class="sc">{</span>stats[<span class="st">'items_processed'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"→ the count is wrong, yet NO item was skipped — only the tally raced"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>items actually processed by the two threads : 2000
+items_processed says                        : 1000
+→ the count is wrong, yet NO item was skipped — only the tally raced</code></pre>
+</div>
+</div>
+<p>This is the exact bug from the chapter’s opening quote. Every item <em>was</em> processed — the work is correct — but the shared <em>count</em> is garbage, because two threads raced on <code>items_processed</code>. In any data pipeline, a corrupted error tally is worse than a crash: it’s a <strong>silent</strong> wrong answer you might ship.</p>
+</section>
+<section id="visualization-nondeterminism-made-visible" class="level2" data-number="11.8">
+<h2 data-number="11.8" class="anchored" data-anchor-id="visualization-nondeterminism-made-visible"><span class="header-section-number">11.8</span> 7. Visualization — nondeterminism made visible</h2>
+<p>The most unsettling property of a race is that it gives a <strong>different answer every run</strong>. Let’s make that concrete: run the two-thread counter race many times and plot where the final value lands. A correct program would put every bar on <code>2N</code>. The race scatters them — all <em>below</em> the correct value, by varying amounts.</p>
+<div id="6862fb41" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>shared <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> bump(n):</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">global</span> shared</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>        cur <span class="op">=</span> shared</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        time.sleep(<span class="fl">5e-5</span>)      <span class="co"># the same widened race window as §2</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        shared <span class="op">=</span> cur <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> one_run(n, n_threads<span class="op">=</span><span class="dv">2</span>):</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">global</span> shared</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    shared <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    ts <span class="op">=</span> [threading.Thread(target<span class="op">=</span>bump, args<span class="op">=</span>(n,)) <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(n_threads)]</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t <span class="kw">in</span> ts: t.start()</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t <span class="kw">in</span> ts: t.join()</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> shared</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">300</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> [one_run(N) <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">20</span>)]</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>correct <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> N</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="dv">4</span>))</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>ax.bar(<span class="bu">range</span>(<span class="bu">len</span>(results)), results, color<span class="op">=</span><span class="st">"#F44336"</span>, label<span class="op">=</span><span class="st">"actual (raced)"</span>)</span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>ax.axhline(correct, color<span class="op">=</span><span class="st">"#4CAF50"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="ss">f"correct = </span><span class="sc">{</span>correct<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"run number"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"final counter value"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, correct <span class="op">*</span> <span class="fl">1.05</span>)</span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">True</span>, axis<span class="op">=</span><span class="st">"y"</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"correct answer : </span><span class="sc">{</span>correct<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"range of wrong answers across </span><span class="sc">{</span><span class="bu">len</span>(results)<span class="sc">}</span><span class="ss"> runs: "</span></span>
+<span id="cb9-38"><a href="#cb9-38" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span><span class="bu">min</span>(results)<span class="sc">}</span><span class="ss"> … </span><span class="sc">{</span><span class="bu">max</span>(results)<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="03_race_conditions_files/figure-html/cell-6-output-1.png" width="851" height="373" class="figure-img"></p>
+<figcaption>Final counter value across 20 runs of the same two-thread program. The dashed green line is the correct answer (2N); every single run falls short. With the wide race window we forced, each run loses about half its updates — narrow the window toward realistic sizes and the shortfall becomes smaller and more erratic, but never zero.</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>correct answer : 600
+range of wrong answers across 20 runs: 300 … 300</code></pre>
+</div>
+</div>
+<p>Same program, same input — and not one run produces the right answer. Here the forced-wide window makes the loss consistent (about half), but the deeper lesson is the one you can’t see in a single run: <strong>a race condition isn’t a bug that’s sometimes there — it’s a bug whose <em>symptom</em> is sometimes there.</strong> Narrow the window to realistic sizes and these bars would scatter unpredictably — some runs almost correct, some badly wrong. The defect is permanent; only its visibility flickers with timing. That’s why you can’t test a race away by “running it again,” and why you must reason about it structurally.</p>
+</section>
+<section id="qa-from-the-field" class="level2" data-number="11.9">
+<h2 data-number="11.9" class="anchored" data-anchor-id="qa-from-the-field"><span class="header-section-number">11.9</span> Q&amp;A from the field</h2>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: If the race only shows up when I add a <code>sleep</code>, is it really a problem in normal code?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Yes — the <code>sleep</code> only changes <em>how often</em> you see it, not <em>whether</em> it exists. Without it, the read-modify-write window is just a few nanoseconds wide, so on a quiet machine you might run the racy code thousands of times cleanly. Then reality widens the window for you: the “work” between read and write isn’t a <code>sleep</code> in production — it’s a real computation, a cache miss, a log call, an OS preemption at a bad moment, or simply more threads on more cores. Any of those reopens the gap. Races are notorious for passing every test and failing under load, months later, irreproducibly. Our <code>sleep</code> just compresses “might fail eventually” into “fails now,” so you can <em>see</em> and <em>fix</em> it. <strong>Intermittent is not the same as harmless</strong> — it’s worse, because it hides.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: Are local variables ever involved in races?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>No — and this is the reassuring flip side. A <strong>local variable lives on the thread’s own private stack</strong> (Chapter 1), so no other thread can even <em>see</em> it, let alone race on it. The <code>current</code>/<code>seen</code> temporaries inside our loops are local and private; the race is entirely about the <strong>shared</strong> <code>counter</code> / <code>stats</code> they read from and write to. This is the deep reason the safest concurrent style is to <strong>keep data thread-local and share as little mutable state as possible</strong> — what you don’t share can’t race. Processes take this to the extreme (share <em>nothing</em>), which is exactly why they sidestep races at the cost of having to <em>send</em> data instead.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: <code>list.append</code> is atomic — so a shared list is thread-safe, right?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><em>Each individual</em> <code>append</code> is atomic, so you won’t corrupt the list’s internal structure by appending from many threads. But that’s a much weaker guarantee than “thread-safe.” The moment your logic spans more than one operation — <code>if len(lst) &lt; 10: lst.append(x)</code> (check-then-act), or “pop from one list and append to another” (two ops), or “read the last element and act on it” — you’re back in race territory, because another thread can change the list <em>between</em> your operations. So: a shared list won’t <em>crash</em>, but your <em>invariants</em> about it still need a lock. And under free-threaded Python (Chapter 8), even the single-append guarantee is provided by internal locking, not by a global one. Treat “X is atomic” as “X won’t corrupt memory,” never as “my logic using X is correct.”</p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercises" class="level2" data-number="11.10">
+<h2 data-number="11.10" class="anchored" data-anchor-id="exercises"><span class="header-section-number">11.10</span> Exercises</h2>
+<section id="exercise-1-how-the-window-controls-the-damage" class="level3" data-number="11.10.1">
+<h3 data-number="11.10.1" class="anchored" data-anchor-id="exercise-1-how-the-window-controls-the-damage"><span class="header-section-number">11.10.1</span> Exercise 1: How the window controls the damage</h3>
+<p><strong>Task.</strong> Run the §2 counter race at several <code>sleep</code> values between the read and write: <code>0</code> (no sleep), <code>1e-6</code>, <code>1e-5</code>, <code>1e-4</code>. For each, record how many updates are lost. Observe how a wider window loses more updates — and that even <code>sleep(0)</code> (which only <em>yields</em>, with no real delay) can already lose some.</p>
+<p><strong>Hint.</strong> Wrap the race in a function that takes the sleep duration and returns the lost count.</p>
+<div id="6b1d5049" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Expected: a wider race window → more lost updates.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-2-make-the-race-vanish-without-a-lock" class="level3" data-number="11.10.2">
+<h3 data-number="11.10.2" class="anchored" data-anchor-id="exercise-2-make-the-race-vanish-without-a-lock"><span class="header-section-number">11.10.2</span> Exercise 2: Make the race vanish without a lock</h3>
+<p><strong>Task.</strong> Rewrite the two-thread counter so the final total is <em>always</em> exactly <code>2N</code> — <strong>without</strong> using any lock or shared counter. Each thread should count into its <strong>own local variable</strong>, and the main thread sums the two results <em>after</em> <code>join()</code>.</p>
+<p><strong>Hint.</strong> This is the §“local variables don’t race” insight made into a fix. Use the Chapter 2 “read the result off the thread after join” pattern.</p>
+<div id="78bb337e" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Expected: always 2N, every run — because nothing is shared while running.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-3-pipeline-expose-the-error-tally-race" class="level3" data-number="11.10.3">
+<h3 data-number="11.10.3" class="anchored" data-anchor-id="exercise-3-pipeline-expose-the-error-tally-race"><span class="header-section-number">11.10.3</span> Exercise 3 (Pipeline): expose the error-tally race</h3>
+<p><strong>Task.</strong> Take the §6 pipeline-stats demo and make it <em>visibly</em> wrong for <code>errors_found</code> specifically: run it 10 times and print the error count each run. Confirm the count is both wrong and different across runs. Then state, in a comment, what the <em>correct</em> <code>errors_found</code> should be.</p>
+<div id="a0b5f784" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-4-spot-the-check-then-act-bug" class="level3" data-number="11.10.4">
+<h3 data-number="11.10.4" class="anchored" data-anchor-id="exercise-4-spot-the-check-then-act-bug"><span class="header-section-number">11.10.4</span> Exercise 4: Spot the check-then-act bug</h3>
+<p><strong>Task.</strong> Here is a “thread-safe-looking” bank withdrawal. Explain in a comment why it can let the balance go <strong>negative</strong> with concurrent withdrawals, and identify the exact check-then-act window.</p>
+<div id="6f652553" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>balance <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> withdraw(amount):</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">global</span> balance</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> balance <span class="op">&gt;=</span> amount:        <span class="co"># CHECK</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>        <span class="co"># ...what can happen here with two threads?...</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>        balance <span class="op">-=</span> amount        <span class="co"># ACT</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR ANALYSIS HERE (as a comment). A fix comes in the next chapter.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="where-this-fits" class="level2" data-number="11.11">
+<h2 data-number="11.11" class="anchored" data-anchor-id="where-this-fits"><span class="header-section-number">11.11</span> Where this fits</h2>
+<p>You’ve now seen the enemy directly: a <strong>race condition</strong> is what happens when two threads’ read-modify-write (or check-then-act) sequences interleave on <strong>shared mutable state</strong>, producing results that are wrong, and <em>unpredictably</em> wrong. You know <em>why</em> (<code>+= 1</code> is three bytecodes, and the GIL only makes individual bytecodes atomic), you know the treacherous <strong>atomicity table</strong> and why not to lean on it, and you’ve watched the same program give twenty different answers.</p>
+<p>Every fix comes down to one idea: make a multi-step operation <strong>indivisible</strong> — guarantee that once a thread starts a read-modify-write, no other thread can touch that data until it’s done. That guarantee is <strong>mutual exclusion</strong>, and the tool that provides it is the <strong>lock</strong>.</p>
+<p><a href="../concurrency/04_lock_and_rlock.html">Chapter 4</a> introduces <code>threading.Lock</code> and <code>RLock</code>: we’ll wrap the racy counter in a lock and watch it hit exactly <code>200000</code> every time, learn <code>with lock:</code> and why you hold it as briefly as possible, then meet the lock’s <em>own</em> dark side — <strong>deadlock</strong> — and the discipline (lock ordering, reentrancy with <code>RLock</code>) that prevents it. The bank-withdrawal bug from Exercise 4 gets its proper fix there.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../concurrency/02_thread_class_and_workers.html" class="pagination-link" aria-label="The Thread class — creating and managing workers">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../concurrency/04_lock_and_rlock.html" class="pagination-link" aria-label="Lock &amp; RLock — making operations indivisible">
+        <span class="nav-page-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Advanced Python Programming</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with Quarto</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

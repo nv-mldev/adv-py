@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>12&nbsp; Lock &amp; RLock — making operations indivisible – Advanced Python Programming</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../concurrency/03_race_conditions.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-d5e79adbea592b198364091c1ec751c3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<meta name="mermaid-theme" content="default">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar docked quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../concurrency/01_what_is_a_thread.html">Concurrency — Threads in Depth</a></li><li class="breadcrumb-item"><a href="../concurrency/04_lock_and_rlock.html"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Advanced Python Programming</a> 
+        <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Python Foundations</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../foundations/01_how_python_runs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">How Python runs your program</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking Fundamentals</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/01_networking_handson.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/02_socket_basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Socket Basics — what’s really happening when two programs talk</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/03_websockets_and_socketio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">WebSockets &amp; Socket.IO — Concepts: letting a browser hold a live connection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/04_python_concurrency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Python Concurrency — threads, processes, and the async event loop</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/05_websocket_programming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">WebSocket Programming — build it, run it, watch it push</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">Networking in Admach</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/06_admach_sockets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Sockets in Admach — applying the basics to the real inspection system</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../socket/07_admach_realtime_architecture.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Admach Real-Time Architecture — what the system <em>should</em> look like</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Concurrency — Threads in Depth</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/01_what_is_a_thread.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">What is a thread?</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/02_thread_class_and_workers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Thread class — creating and managing workers</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/03_race_conditions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../concurrency/04_lock_and_rlock.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#the-whole-picture" id="toc-the-whole-picture" class="nav-link active" data-scroll-target="#the-whole-picture"><span class="header-section-number">12.1</span> The whole picture</a></li>
+  <li><a href="#the-intuition-the-single-key-to-the-tally-room" id="toc-the-intuition-the-single-key-to-the-tally-room" class="nav-link" data-scroll-target="#the-intuition-the-single-key-to-the-tally-room"><span class="header-section-number">12.2</span> 1. The intuition — the single key to the tally room</a></li>
+  <li><a href="#the-fix-exactly-4000-every-time" id="toc-the-fix-exactly-4000-every-time" class="nav-link" data-scroll-target="#the-fix-exactly-4000-every-time"><span class="header-section-number">12.3</span> 2. The fix — exactly 4000, every time</a></li>
+  <li><a href="#the-mechanics-with-blocking-and-timeouts" id="toc-the-mechanics-with-blocking-and-timeouts" class="nav-link" data-scroll-target="#the-mechanics-with-blocking-and-timeouts"><span class="header-section-number">12.4</span> 3. The mechanics — <code>with</code>, blocking, and timeouts</a></li>
+  <li><a href="#the-lock-protects-a-discipline-not-the-data" id="toc-the-lock-protects-a-discipline-not-the-data" class="nav-link" data-scroll-target="#the-lock-protects-a-discipline-not-the-data"><span class="header-section-number">12.5</span> 4. The lock protects a <em>discipline</em>, not the data</a></li>
+  <li><a href="#deadlock-the-locks-dark-side" id="toc-deadlock-the-locks-dark-side" class="nav-link" data-scroll-target="#deadlock-the-locks-dark-side"><span class="header-section-number">12.6</span> 5. Deadlock — the lock’s dark side</a>
+  <ul class="collapse">
+  <li><a href="#the-fix-a-global-lock-order" id="toc-the-fix-a-global-lock-order" class="nav-link" data-scroll-target="#the-fix-a-global-lock-order"><span class="header-section-number">12.6.1</span> The fix: a global lock order</a></li>
+  </ul></li>
+  <li><a href="#rlock-when-the-same-thread-needs-the-lock-again" id="toc-rlock-when-the-same-thread-needs-the-lock-again" class="nav-link" data-scroll-target="#rlock-when-the-same-thread-needs-the-lock-again"><span class="header-section-number">12.7</span> 6. <code>RLock</code> — when the same thread needs the lock again</a></li>
+  <li><a href="#the-running-example-a-thread-safe-stats-object" id="toc-the-running-example-a-thread-safe-stats-object" class="nav-link" data-scroll-target="#the-running-example-a-thread-safe-stats-object"><span class="header-section-number">12.8</span> 7. The running example — a thread-safe stats object</a></li>
+  <li><a href="#visualization-mutual-exclusion-seen" id="toc-visualization-mutual-exclusion-seen" class="nav-link" data-scroll-target="#visualization-mutual-exclusion-seen"><span class="header-section-number">12.9</span> 8. Visualization — mutual exclusion, seen</a></li>
+  <li><a href="#qa-from-the-field" id="toc-qa-from-the-field" class="nav-link" data-scroll-target="#qa-from-the-field"><span class="header-section-number">12.10</span> Q&amp;A from the field</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises"><span class="header-section-number">12.11</span> Exercises</a>
+  <ul class="collapse">
+  <li><a href="#exercise-1-fix-chapter-3s-bank-withdrawal-bug" id="toc-exercise-1-fix-chapter-3s-bank-withdrawal-bug" class="nav-link" data-scroll-target="#exercise-1-fix-chapter-3s-bank-withdrawal-bug"><span class="header-section-number">12.11.1</span> Exercise 1: Fix Chapter 3’s bank-withdrawal bug</a></li>
+  <li><a href="#exercise-2-reproduce-then-fix-a-deadlock" id="toc-exercise-2-reproduce-then-fix-a-deadlock" class="nav-link" data-scroll-target="#exercise-2-reproduce-then-fix-a-deadlock"><span class="header-section-number">12.11.2</span> Exercise 2: Reproduce, then fix, a deadlock</a></li>
+  <li><a href="#exercise-3-measure-the-cost-of-a-too-big-critical-section" id="toc-exercise-3-measure-the-cost-of-a-too-big-critical-section" class="nav-link" data-scroll-target="#exercise-3-measure-the-cost-of-a-too-big-critical-section"><span class="header-section-number">12.11.3</span> Exercise 3: Measure the cost of a too-big critical section</a></li>
+  <li><a href="#exercise-4-pipeline-a-thread-safe-latest-result-buffer" id="toc-exercise-4-pipeline-a-thread-safe-latest-result-buffer" class="nav-link" data-scroll-target="#exercise-4-pipeline-a-thread-safe-latest-result-buffer"><span class="header-section-number">12.11.4</span> Exercise 4 (Pipeline): a thread-safe latest-result buffer</a></li>
+  </ul></li>
+  <li><a href="#where-this-fits" id="toc-where-this-fits" class="nav-link" data-scroll-target="#where-this-fits"><span class="header-section-number">12.12</span> Where this fits</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../concurrency/01_what_is_a_thread.html">Concurrency — Threads in Depth</a></li><li class="breadcrumb-item"><a href="../concurrency/04_lock_and_rlock.html"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Lock &amp; RLock — making operations indivisible</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p><em>“Chapter 3 showed me my counter loses thousands of updates because <code>+= 1</code> is really read-then-write, and the threads interleave. Fine — I believe it. Now just tell me how to make it stop, get the right number every time, and not introduce some new disaster while I’m at it.”</em></p>
+</blockquote>
+<p><a href="../concurrency/03_race_conditions.html">Chapter 3</a> diagnosed the disease: when two threads run a multi-step operation (read-modify-write, or check-then-act) on <strong>shared mutable state</strong>, their steps interleave and corrupt the result. The cure is one idea — <strong>mutual exclusion</strong>: guarantee that once a thread starts that operation, <em>no other thread can touch the data until it finishes</em>. The tool that delivers it is the <strong>lock</strong>.</p>
+<p>This chapter makes the racy counter hit exactly <code>4000</code> every single time, teaches the full mechanics of <code>threading.Lock</code>, then confronts the lock’s <em>own</em> dark side — <strong>deadlock</strong>, where threads freeze forever waiting on each other — and the discipline that prevents it. Finally we meet <code>RLock</code>, the reentrant lock, for when a locked method needs to call another locked method.</p>
+<section id="the-whole-picture" class="level2" data-number="12.1">
+<h2 data-number="12.1" class="anchored" data-anchor-id="the-whole-picture"><span class="header-section-number">12.1</span> The whole picture</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart TB
+    R["The race: read-modify-write&lt;br/&gt;interleaves on shared data"]
+    R --&gt; L["&lt;b&gt;A lock&lt;/b&gt; makes that sequence a&lt;br/&gt;&lt;b&gt;CRITICAL SECTION&lt;/b&gt; — only ONE&lt;br/&gt;thread inside at a time"]
+    L --&gt; OK["Counter is correct, every run&lt;br/&gt;(mutual exclusion)"]
+    L --&gt; D["&lt;b&gt;But two locks, grabbed in&lt;br/&gt;opposite orders&lt;/b&gt; → &lt;b&gt;DEADLOCK&lt;/b&gt;&lt;br/&gt;(both wait forever)"]
+    D --&gt; ORD["Fix: a global &lt;b&gt;lock ORDER&lt;/b&gt;&lt;br/&gt;— everyone grabs them&lt;br/&gt;in the same sequence"]
+    L --&gt; RL["&lt;b&gt;Same thread needs the lock twice?&lt;/b&gt;&lt;br/&gt;plain Lock self-deadlocks →&lt;br/&gt;use &lt;b&gt;RLock&lt;/b&gt; (reentrant)"]
+    classDef bad fill:#F44336,color:#fff;
+    classDef ok fill:#4CAF50,color:#fff;
+    classDef tool fill:#2196F3,color:#fff;
+    class R,D bad;
+    class OK,ORD ok;
+    class L,RL tool;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="the-intuition-the-single-key-to-the-tally-room" class="level2" data-number="12.2">
+<h2 data-number="12.2" class="anchored" data-anchor-id="the-intuition-the-single-key-to-the-tally-room"><span class="header-section-number">12.2</span> 1. The intuition — the single key to the tally room</h2>
+<p>Go back to the two cooks and the one tally sheet. The fix is almost insultingly simple: <strong>put the tally sheet in a small room with one key.</strong> To update the tally you must hold the key. There’s only one key, so only one cook can be in the room at a time. Cook A takes the key, goes in, reads <code>41</code>, writes <code>42</code>, comes out, hands the key back. <em>Only then</em> can cook B take the key, go in, read <code>42</code> (the correct, updated value!), and write <code>43</code>. No stale reads, no lost updates.</p>
+<p>That room is a <strong>critical section</strong> — a stretch of code that touches shared state and must not be entered by two threads at once. The key is the <strong>lock</strong>. “Acquire the lock” = take the key (and <em>wait</em> if someone else has it). “Release the lock” = hand it back. The lock doesn’t protect the <em>data</em> directly — it enforces a <em>rule</em>: <strong>only the key-holder may enter.</strong> Everything about locks follows from that one image.</p>
+</section>
+<section id="the-fix-exactly-4000-every-time" class="level2" data-number="12.3">
+<h2 data-number="12.3" class="anchored" data-anchor-id="the-fix-exactly-4000-every-time"><span class="header-section-number">12.3</span> 2. The fix — exactly 4000, every time</h2>
+<p>Here’s Chapter 3’s racy counter, with the read-modify-write wrapped in a lock. We keep the widened <code>sleep</code> window <em>inside</em> the critical section to prove the point: even with a wide-open window, no other thread can sneak in, because it can’t get the key.</p>
+<div id="eb455eed" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>counter <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>lock <span class="op">=</span> threading.Lock()          <span class="co"># the single key to the counter</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add_many(how_many):</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">global</span> counter</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(how_many):</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> lock:                       <span class="co"># acquire the key (wait if held)...</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>            current <span class="op">=</span> counter            <span class="co"># READ</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>            time.sleep(<span class="fl">1e-5</span>)             <span class="co"># the race window — but we hold the key</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>            counter <span class="op">=</span> current <span class="op">+</span> <span class="dv">1</span>        <span class="co"># WRITE</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        <span class="co"># ...key released automatically when the `with` block ends</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">2_000</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>a <span class="op">=</span> threading.Thread(target<span class="op">=</span>add_many, args<span class="op">=</span>(N,), name<span class="op">=</span><span class="st">"Proc-A"</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> threading.Thread(target<span class="op">=</span>add_many, args<span class="op">=</span>(N,), name<span class="op">=</span><span class="st">"Proc-B"</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>a.start()<span class="op">;</span> b.start()</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>a.join()<span class="op">;</span> b.join()</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"expected : </span><span class="sc">{</span><span class="dv">2</span> <span class="op">*</span> N<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"actual   : </span><span class="sc">{</span>counter<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"LOST     : </span><span class="sc">{</span><span class="dv">2</span> <span class="op">*</span> N <span class="op">-</span> counter<span class="sc">}</span><span class="ss">   ← zero. The race is gone."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>expected : 4000
+actual   : 4000
+LOST     : 0   ← zero. The race is gone.</code></pre>
+</div>
+</div>
+<p><code>actual</code> is exactly <code>4000</code>, and it will be <code>4000</code> on every run, forever. The same window that lost ~2000 updates in Chapter 3 now loses none, because the lock turned the read-modify-write into a single indivisible step. That’s mutual exclusion.</p>
+</section>
+<section id="the-mechanics-with-blocking-and-timeouts" class="level2" data-number="12.4">
+<h2 data-number="12.4" class="anchored" data-anchor-id="the-mechanics-with-blocking-and-timeouts"><span class="header-section-number">12.4</span> 3. The mechanics — <code>with</code>, blocking, and timeouts</h2>
+<p><code>with lock:</code> is sugar for <code>lock.acquire()</code> … <code>lock.release()</code>, with one critical guarantee: <strong>the lock is released even if the body raises an exception.</strong> Always prefer it.</p>
+<p>But it’s worth seeing the raw methods once, because <code>acquire</code> has options you’ll need:</p>
+<div id="55f44578" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>lock <span class="op">=</span> threading.Lock()</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"acquire()               → </span><span class="sc">{</span>lock<span class="sc">.</span>acquire()<span class="sc">}</span><span class="ss">"</span>)             <span class="co"># True: got it</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"acquire(blocking=False) → </span><span class="sc">{</span>lock<span class="sc">.</span>acquire(blocking<span class="op">=</span><span class="va">False</span>)<span class="sc">}</span><span class="ss">"</span>)  <span class="co"># False: held, don't wait</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"acquire(timeout=0.2)    → </span><span class="sc">{</span>lock<span class="sc">.</span>acquire(timeout<span class="op">=</span><span class="fl">0.2</span>)<span class="sc">}</span><span class="ss">"</span>)  <span class="co"># False: waited 0.2s, gave up</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"locked()                → </span><span class="sc">{</span>lock<span class="sc">.</span>locked()<span class="sc">}</span><span class="ss">"</span>)              <span class="co"># True: still held</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>lock.release()</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"after release, locked() → </span><span class="sc">{</span>lock<span class="sc">.</span>locked()<span class="sc">}</span><span class="ss">"</span>)             <span class="co"># False</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>acquire()               → True
+acquire(blocking=False) → False
+acquire(timeout=0.2)    → False
+locked()                → True
+after release, locked() → False</code></pre>
+</div>
+</div>
+<ul>
+<li><strong><code>acquire()</code></strong> blocks until it gets the lock — the default, and what <code>with</code> uses.</li>
+<li><strong><code>acquire(blocking=False)</code></strong> returns immediately: <code>True</code> if it got the lock, <code>False</code> if someone else holds it. Use it for “try, but don’t wait.”</li>
+<li><strong><code>acquire(timeout=N)</code></strong> waits at most <code>N</code> seconds. Returns <code>False</code> if it gave up. This is your escape hatch from a hang — and we’ll use it to demonstrate deadlock <em>without</em> freezing the book.</li>
+</ul>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Hold the lock for as little code as possible
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A lock <strong>serializes</strong> every thread that wants it — while one holds the key, the others <em>wait</em>. So the critical section is the part of your program that <em>cannot</em> run in parallel. Make it tiny: do the slow work (the computation, the I/O, the sleep) <strong>outside</strong> the lock, and hold the lock only for the brief shared update.</p>
+<p>In §2 we deliberately slept <em>inside</em> the lock to prove correctness — but that fully serializes the threads, throwing away the concurrency we wanted. The running example in §7 does it the right way: heavy work outside, a one-line tally inside. <strong>A lock around too much code is “correct but slow”; a lock around too little is “fast but racy.” The skill is finding the smallest section that still protects the invariant.</strong></p>
+</div>
+</div>
+</section>
+<section id="the-lock-protects-a-discipline-not-the-data" class="level2" data-number="12.5">
+<h2 data-number="12.5" class="anchored" data-anchor-id="the-lock-protects-a-discipline-not-the-data"><span class="header-section-number">12.5</span> 4. The lock protects a <em>discipline</em>, not the data</h2>
+<p>This is the misconception that causes the most “but I used a lock!” bugs. A lock is just a flag; it has no magical connection to any variable. It works <strong>only because every thread agrees to acquire the same lock before touching the shared data.</strong> One thread that touches the data <em>without</em> the lock reopens the race completely — the lock can’t stop it, because the renegade never asked for the key.</p>
+<p>This also fixes the <em>other</em> race family from Chapter 3 — <strong>check-then-act</strong>. The bank withdrawal that could go negative is fixed by putting the check <strong>and</strong> the act inside one critical section, so no thread can change the balance between them:</p>
+<div id="23171578" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>balance <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>lock <span class="op">=</span> threading.Lock()</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> withdraw(amount):</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">global</span> balance</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> lock:                       <span class="co"># check AND act are now ONE indivisible step</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> balance <span class="op">&gt;=</span> amount:        <span class="co"># CHECK</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>            balance <span class="op">-=</span> amount        <span class="co"># ACT — no thread can change `balance` between</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="va">True</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">False</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co"># two threads each try to withdraw 80 from a balance of 100; only ONE should win</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> []</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> attempt():</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    results.append(withdraw(<span class="dv">80</span>))</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>t1 <span class="op">=</span> threading.Thread(target<span class="op">=</span>attempt)</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>t2 <span class="op">=</span> threading.Thread(target<span class="op">=</span>attempt)</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>t1.start()<span class="op">;</span> t2.start()<span class="op">;</span> t1.join()<span class="op">;</span> t2.join()</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"withdrawal results: </span><span class="sc">{</span>results<span class="sc">}</span><span class="ss">   (exactly one True — balance never goes negative)"</span>)</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"final balance: </span><span class="sc">{</span>balance<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>withdrawal results: [True, False]   (exactly one True — balance never goes negative)
+final balance: 20</code></pre>
+</div>
+</div>
+<p>Exactly one withdrawal succeeds; the balance lands on <code>20</code>, never <code>-60</code>. The check and the act are welded together by the lock.</p>
+</section>
+<section id="deadlock-the-locks-dark-side" class="level2" data-number="12.6">
+<h2 data-number="12.6" class="anchored" data-anchor-id="deadlock-the-locks-dark-side"><span class="header-section-number">12.6</span> 5. Deadlock — the lock’s dark side</h2>
+<p>Locks solve races but introduce a new failure: <strong>deadlock</strong>, where two (or more) threads each hold a lock the other needs, and both wait forever. Nothing crashes; the program just <em>freezes</em>. It happens whenever threads acquire <strong>multiple</strong> locks in <strong>inconsistent orders</strong>.</p>
+<p>The classic setup: lock A and lock B. Thread 1 grabs A then wants B; thread 2 grabs B then wants A. Each holds what the other needs.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>We use <code>acquire(timeout=...)</code> here so the book doesn’t hang
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A <em>real</em> deadlock blocks forever — which would freeze this book’s build. To <em>demonstrate</em> a genuine deadlock safely, the second acquire below uses a <code>timeout</code>: the threads really do deadlock, and the timeout is what breaks them free after half a second so we can observe it. In production code the timeout returning <code>False</code> is itself a useful deadlock <em>detector</em>.</p>
+</div>
+</div>
+<div id="22a61ab0" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>lock_a <span class="op">=</span> threading.Lock()</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>lock_b <span class="op">=</span> threading.Lock()</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> grab_a_then_b():</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> lock_a:                              <span class="co"># thread 1 takes A</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        time.sleep(<span class="fl">0.05</span>)                      <span class="co"># ...and pauses so thread 2 can take B</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        got <span class="op">=</span> lock_b.acquire(timeout<span class="op">=</span><span class="fl">0.5</span>)     <span class="co"># now wants B — which thread 2 holds</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> got:</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>            lock_b.release()</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"  [A→B] got the second lock? </span><span class="sc">{</span>got<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> grab_b_then_a():</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> lock_b:                              <span class="co"># thread 2 takes B</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        time.sleep(<span class="fl">0.05</span>)</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        got <span class="op">=</span> lock_a.acquire(timeout<span class="op">=</span><span class="fl">0.5</span>)     <span class="co"># now wants A — which thread 1 holds</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> got:</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>            lock_a.release()</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"  [B→A] got the second lock? </span><span class="sc">{</span>got<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>t1 <span class="op">=</span> threading.Thread(target<span class="op">=</span>grab_a_then_b)</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>t2 <span class="op">=</span> threading.Thread(target<span class="op">=</span>grab_b_then_a)</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>t1.start()<span class="op">;</span> t2.start()<span class="op">;</span> t1.join()<span class="op">;</span> t2.join()</span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"both reported False → a real deadlock, broken only by the timeout"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  [A→B] got the second lock? False
+  [B→A] got the second lock? False
+both reported False → a real deadlock, broken only by the timeout</code></pre>
+</div>
+</div>
+<p>Both threads report <code>False</code>: neither could get its second lock, because each was held by the other. Without the <code>timeout</code>, that’s a permanent freeze.</p>
+<section id="the-fix-a-global-lock-order" class="level3" data-number="12.6.1">
+<h3 data-number="12.6.1" class="anchored" data-anchor-id="the-fix-a-global-lock-order"><span class="header-section-number">12.6.1</span> The fix: a global lock order</h3>
+<p>The cure is a rule so simple it feels like cheating: <strong>every thread acquires the locks in the same order.</strong> If everyone grabs A <em>before</em> B, the deadlock is structurally impossible — whoever gets A first will get B too; the other simply waits for both, then proceeds.</p>
+<div id="50636279" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>lock_a <span class="op">=</span> threading.Lock()</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>lock_b <span class="op">=</span> threading.Lock()</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> grab_in_order(name):</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> lock_a:                 <span class="co"># EVERYONE takes A first...</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>        time.sleep(<span class="fl">0.05</span>)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> lock_b:             <span class="co"># ...then B. No opposite-order grabbing exists.</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="ss">f"  [</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">] acquired A then B — working safely"</span>)</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>t1 <span class="op">=</span> threading.Thread(target<span class="op">=</span>grab_in_order, args<span class="op">=</span>(<span class="st">"T1"</span>,))</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>t2 <span class="op">=</span> threading.Thread(target<span class="op">=</span>grab_in_order, args<span class="op">=</span>(<span class="st">"T2"</span>,))</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>t1.start()<span class="op">;</span> t2.start()<span class="op">;</span> t1.join()<span class="op">;</span> t2.join()</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"no deadlock — one thread waited for the other, then ran"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  [T1] acquired A then B — working safely
+  [T2] acquired A then B — working safely
+no deadlock — one thread waited for the other, then ran</code></pre>
+</div>
+</div>
+<p>Both complete. The rule generalizes: <strong>assign every lock a global order (by name, by id, by a fixed hierarchy) and always acquire them in that order.</strong> It’s the single most important habit for multi-lock code.</p>
+</section>
+</section>
+<section id="rlock-when-the-same-thread-needs-the-lock-again" class="level2" data-number="12.7">
+<h2 data-number="12.7" class="anchored" data-anchor-id="rlock-when-the-same-thread-needs-the-lock-again"><span class="header-section-number">12.7</span> 6. <code>RLock</code> — when the same thread needs the lock again</h2>
+<p>A plain <code>Lock</code> has a sharp edge: if the thread that already holds it tries to acquire it <em>again</em>, it <strong>deadlocks against itself</strong> — it’s waiting for a lock that only it could release, but it’s stuck waiting. Watch (timeout-protected, again):</p>
+<div id="96873fb9" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>lock <span class="op">=</span> threading.Lock()</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>lock.acquire()</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>again <span class="op">=</span> lock.acquire(timeout<span class="op">=</span><span class="fl">0.5</span>)     <span class="co"># SAME thread tries to re-acquire → can't</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"plain Lock, re-acquired by its own holder? </span><span class="sc">{</span>again<span class="sc">}</span><span class="ss">  ← False: self-deadlock"</span>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>lock.release()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>plain Lock, re-acquired by its own holder? False  ← False: self-deadlock</code></pre>
+</div>
+</div>
+<p>When does a thread accidentally re-acquire its own lock? Constantly — whenever a <strong>locked method calls another locked method</strong> on the same object. That’s where <code>RLock</code> (reentrant lock) comes in: it lets the <strong>owning</strong> thread acquire it any number of times, releasing fully only when it has released as many times as it acquired.</p>
+<div id="97b8ea65" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>rlock <span class="op">=</span> threading.RLock()</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>rlock.acquire()</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>again <span class="op">=</span> rlock.acquire(timeout<span class="op">=</span><span class="fl">0.5</span>)    <span class="co"># the OWNER may re-enter freely</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"RLock, re-acquired by its own holder? </span><span class="sc">{</span>again<span class="sc">}</span><span class="ss">  ← True: reentrant"</span>)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>rlock.release()<span class="op">;</span> rlock.release()       <span class="co"># release once per acquire</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>RLock, re-acquired by its own holder? True  ← True: reentrant</code></pre>
+</div>
+</div>
+<p>The real-world case — an <code>Account</code> whose <code>withdraw</code> is implemented via <code>deposit</code>, both guarded:</p>
+<div id="024e7765" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Account:</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, balance):</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._lock <span class="op">=</span> threading.RLock()     <span class="co"># RLock: withdraw() re-enters via deposit()</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._balance <span class="op">=</span> balance</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> deposit(<span class="va">self</span>, amount):</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> <span class="va">self</span>._lock:</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>            <span class="va">self</span>._balance <span class="op">+=</span> amount</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> withdraw(<span class="va">self</span>, amount):</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> <span class="va">self</span>._lock:                    <span class="co"># holds the lock...</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>            <span class="va">self</span>.deposit(<span class="op">-</span>amount)           <span class="co"># ...then deposit() acquires it AGAIN</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">@property</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> balance(<span class="va">self</span>):</span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> <span class="va">self</span>._lock:</span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="va">self</span>._balance</span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a>acct <span class="op">=</span> Account(<span class="dv">100</span>)</span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a>acct.withdraw(<span class="dv">30</span>)        <span class="co"># with a plain Lock this line would freeze forever</span></span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"balance after withdraw(30): </span><span class="sc">{</span>acct<span class="sc">.</span>balance<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>balance after withdraw(30): 70</code></pre>
+</div>
+</div>
+<p>With a plain <code>Lock</code>, <code>withdraw</code> calling <code>deposit</code> would self-deadlock. With <code>RLock</code> it just works.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: So should I just always use <code>RLock</code> to be safe?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Tempting, but no — prefer a plain <code>Lock</code> by default, and reach for <code>RLock</code> only when you genuinely have <em>nested</em> acquisition by the same thread (a locked method calling another locked method). Two reasons. First, <code>RLock</code> is slightly more expensive (it tracks the owner and a recursion count). Second, and more importantly, a plain <code>Lock</code>’s self-deadlock is a <strong>useful alarm</strong>: it tells you your locking structure has accidental nesting you didn’t notice. <code>RLock</code> <em>silences</em> that alarm — convenient when the nesting is intentional, but it can also hide a tangled design. Use <code>Lock</code> until you have a concrete reason for reentrancy; let the self-deadlock catch your mistakes.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="the-running-example-a-thread-safe-stats-object" class="level2" data-number="12.8">
+<h2 data-number="12.8" class="anchored" data-anchor-id="the-running-example-a-thread-safe-stats-object"><span class="header-section-number">12.8</span> 7. The running example — a thread-safe stats object</h2>
+<p>Now we fix our pipeline properly. Chapter 3 corrupted the shared <code>items_processed</code>/<code>errors_found</code> stats. We wrap them in a small <strong>thread-safe object</strong>: the lock lives <em>with</em> the data it protects (the monitor pattern), and the critical section is one line — the heavy “work” stays outside the lock.</p>
+<div id="57df45b9" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PipelineStats:</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Thread-safe statistics for the processing pipeline.</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="co">    The lock guards the counters; it lives with the data it protects."""</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._lock <span class="op">=</span> threading.Lock()</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._items_processed <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._errors_found <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> record(<span class="va">self</span>, error<span class="op">=</span><span class="va">False</span>):</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> <span class="va">self</span>._lock:                  <span class="co"># tiny critical section: just the tally</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>            <span class="va">self</span>._items_processed <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> error:</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>                <span class="va">self</span>._errors_found <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> snapshot(<span class="va">self</span>):</span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> <span class="va">self</span>._lock:                  <span class="co"># read both consistently, as a pair</span></span>
+<span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="va">self</span>._items_processed, <span class="va">self</span>._errors_found</span>
+<span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-24"><a href="#cb17-24" aria-hidden="true" tabindex="-1"></a>stats <span class="op">=</span> PipelineStats()</span>
+<span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process(n):</span>
+<span id="cb17-27"><a href="#cb17-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb17-28"><a href="#cb17-28" aria-hidden="true" tabindex="-1"></a>        time.sleep(<span class="fl">2e-5</span>)                  <span class="co"># the heavy item work — OUTSIDE the lock</span></span>
+<span id="cb17-29"><a href="#cb17-29" aria-hidden="true" tabindex="-1"></a>        stats.record(error<span class="op">=</span>(i <span class="op">%</span> <span class="dv">7</span> <span class="op">==</span> <span class="dv">0</span>))  <span class="co"># only the shared tally is locked (brief)</span></span>
+<span id="cb17-30"><a href="#cb17-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-31"><a href="#cb17-31" aria-hidden="true" tabindex="-1"></a>ITEMS <span class="op">=</span> <span class="dv">1_000</span></span>
+<span id="cb17-32"><a href="#cb17-32" aria-hidden="true" tabindex="-1"></a>workers <span class="op">=</span> [threading.Thread(target<span class="op">=</span>process, args<span class="op">=</span>(ITEMS,), name<span class="op">=</span><span class="ss">f"Worker-</span><span class="sc">{</span>i<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb17-33"><a href="#cb17-33" aria-hidden="true" tabindex="-1"></a>           <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span>)]</span>
+<span id="cb17-34"><a href="#cb17-34" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> w <span class="kw">in</span> workers: w.start()</span>
+<span id="cb17-35"><a href="#cb17-35" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> w <span class="kw">in</span> workers: w.join()</span>
+<span id="cb17-36"><a href="#cb17-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-37"><a href="#cb17-37" aria-hidden="true" tabindex="-1"></a>processed, errors <span class="op">=</span> stats.snapshot()</span>
+<span id="cb17-38"><a href="#cb17-38" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"items_processed: </span><span class="sc">{</span>processed<span class="sc">}</span><span class="ss">  (expected </span><span class="sc">{</span><span class="dv">2</span> <span class="op">*</span> ITEMS<span class="sc">}</span><span class="ss">)"</span>)</span>
+<span id="cb17-39"><a href="#cb17-39" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"errors_found   : </span><span class="sc">{</span>errors<span class="sc">}</span><span class="ss">  (expected </span><span class="sc">{</span><span class="dv">2</span> <span class="op">*</span> (ITEMS <span class="op">//</span> <span class="dv">7</span> <span class="op">+</span> <span class="dv">1</span>)<span class="sc">}</span><span class="ss">)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>items_processed: 2000  (expected 2000)
+errors_found   : 286  (expected 286)</code></pre>
+</div>
+</div>
+<p><code>items_processed</code> is exactly <code>2000</code>, every run — and because the heavy work is <em>outside</em> the lock, the two threads’ processing genuinely overlaps; only the microsecond tally update serializes. That’s the production pattern: <strong>lock the bookkeeping, not the work.</strong></p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Lock ordering applies to <em>our</em> system too
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The moment our pipeline has more than one lock — say one for <code>stats</code> and one for the shared <code>latest_result</code> buffer — the deadlock rule from §5 binds us: if the producer thread ever grabs <code>result_lock</code> then <code>stats_lock</code>, while a worker thread grabs <code>stats_lock</code> then <code>result_lock</code>, they can deadlock. The defense is the same global order: <strong>decide once that <code>stats_lock</code> is always acquired before <code>result_lock</code></strong> (or never hold both at all, which is even better). The cleanest systems minimize how many locks a thread holds simultaneously — often by handing data off through a <em>queue</em> instead of sharing it under locks, which is exactly where Chapter 7 goes.</p>
+</div>
+</div>
+</section>
+<section id="visualization-mutual-exclusion-seen" class="level2" data-number="12.9">
+<h2 data-number="12.9" class="anchored" data-anchor-id="visualization-mutual-exclusion-seen"><span class="header-section-number">12.9</span> 8. Visualization — mutual exclusion, seen</h2>
+<p>What does “only one thread inside at a time” actually look like? Let’s instrument <em>when each thread holds the lock</em> and plot it. The signature of correct mutual exclusion is that <strong>the lock-holding bars never overlap</strong> — they tile the timeline end to end, one thread at a time.</p>
+<div id="c972935c" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> threading</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>lock <span class="op">=</span> threading.Lock()</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>events <span class="op">=</span> []</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>events_lock <span class="op">=</span> threading.Lock()</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>t_start <span class="op">=</span> time.perf_counter()</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> worker(name, rounds):</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(rounds):</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>        time.sleep(<span class="fl">0.005</span>)                 <span class="co"># unshared work — happens in parallel</span></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> lock:                        <span class="co"># critical section</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>            acq <span class="op">=</span> time.perf_counter() <span class="op">-</span> t_start</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>            time.sleep(<span class="fl">0.01</span>)              <span class="co"># hold the lock briefly</span></span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>            rel <span class="op">=</span> time.perf_counter() <span class="op">-</span> t_start</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> events_lock:</span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>            events.append((name, acq, rel))</span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>names <span class="op">=</span> [<span class="st">"Proc-A"</span>, <span class="st">"Proc-B"</span>, <span class="st">"Proc-C"</span>]</span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>threads <span class="op">=</span> [threading.Thread(target<span class="op">=</span>worker, args<span class="op">=</span>(n, <span class="dv">4</span>)) <span class="cf">for</span> n <span class="kw">in</span> names]</span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> threads: t.start()</span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> threads: t.join()</span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a>row <span class="op">=</span> {n: i <span class="cf">for</span> i, n <span class="kw">in</span> <span class="bu">enumerate</span>(<span class="bu">reversed</span>(names))}</span>
+<span id="cb19-26"><a href="#cb19-26" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.2</span>))</span>
+<span id="cb19-27"><a href="#cb19-27" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> {<span class="st">"Proc-A"</span>: <span class="st">"#2196F3"</span>, <span class="st">"Proc-B"</span>: <span class="st">"#4CAF50"</span>, <span class="st">"Proc-C"</span>: <span class="st">"#9C27B0"</span>}</span>
+<span id="cb19-28"><a href="#cb19-28" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, acq, rel <span class="kw">in</span> events:</span>
+<span id="cb19-29"><a href="#cb19-29" aria-hidden="true" tabindex="-1"></a>    ax.broken_barh([(acq <span class="op">*</span> <span class="dv">1000</span>, (rel <span class="op">-</span> acq) <span class="op">*</span> <span class="dv">1000</span>)], (row[name] <span class="op">-</span> <span class="fl">0.35</span>, <span class="fl">0.7</span>),</span>
+<span id="cb19-30"><a href="#cb19-30" aria-hidden="true" tabindex="-1"></a>                   facecolors<span class="op">=</span>colors[name], edgecolor<span class="op">=</span><span class="st">"white"</span>)</span>
+<span id="cb19-31"><a href="#cb19-31" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(<span class="bu">len</span>(names)))<span class="op">;</span> ax.set_yticklabels(<span class="bu">list</span>(<span class="bu">reversed</span>(names)))</span>
+<span id="cb19-32"><a href="#cb19-32" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"time (ms)"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"thread"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb19-33"><a href="#cb19-33" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">True</span>, axis<span class="op">=</span><span class="st">"x"</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb19-34"><a href="#cb19-34" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Lock-holding intervals never overlap = mutual exclusion"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb19-35"><a href="#cb19-35" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb19-36"><a href="#cb19-36" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="04_lock_and_rlock_files/figure-html/cell-11-output-1.png" width="853" height="297" class="figure-img"></p>
+<figcaption>When each thread is holding the lock (the critical section). The bars never overlap — that IS mutual exclusion: while one thread holds the key, the others wait. The work between critical sections (not shown) overlaps freely; only the locked region is serialized.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Three threads, but at any vertical slice of time <strong>at most one</strong> is holding the lock. That gap-free, non-overlapping tiling is mutual exclusion made visible — and it’s exactly why the counter can’t be corrupted: there is never a moment when two threads are inside the critical section together.</p>
+</section>
+<section id="qa-from-the-field" class="level2" data-number="12.10">
+<h2 data-number="12.10" class="anchored" data-anchor-id="qa-from-the-field"><span class="header-section-number">12.10</span> Q&amp;A from the field</h2>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: There’s already a GIL that serializes Python — why do I <em>also</em> need a lock?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Because they protect different things at different granularities. The <strong>GIL</strong> makes individual <em>bytecodes</em> atomic (Chapter 3); your <strong>lock</strong> makes a <em>sequence of statements</em> — your critical section — atomic. The GIL guarantees one thread runs bytecode at a time, but it freely switches threads <em>between</em> the bytecodes of your <code>counter += 1</code>, which is the whole race. Your lock is what stops a switch mid-update from mattering, by making other threads <em>wait</em> before they even start. Put bluntly: the GIL protects the <em>interpreter’s</em> internals; your lock protects <em>your</em> invariants. And the GIL is going away (free-threaded Python, Chapter 8) — code that leaned on it will break, while code with proper locks keeps working. Locks are the portable, correct tool; GIL-atomicity is an implementation accident.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: Aren’t locks slow? I’ve heard “lock-free” is better.
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>A lock you <em>don’t contend</em> is cheap — acquiring an uncontended <code>threading.Lock</code> is a fast operation. The cost shows up under <strong>contention</strong>: when many threads pile up waiting for the same lock, they serialize, and your concurrency evaporates (Chapter 11 measures this). The fix is almost never “remove the lock” — it’s <strong>hold it for less time</strong> (smaller critical sections, §3) or <strong>contend it less</strong> (shard the data so threads use different locks, or hand data off through a queue so they don’t share at all). “Lock-free” algorithms exist but are extremely hard to get right; for application code, a well-scoped lock is the correct default. Optimize the <em>critical section</em>, not the <em>existence</em> of the lock.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>▶ Q: What happens if I forget to <code>release()</code>? Or release a lock I don’t hold?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Forgetting to release is the classic hang: the next thread to <code>acquire()</code> waits forever for a key that’s never coming back. This is <em>exactly</em> why you use <code>with lock:</code> — it releases automatically at the end of the block, <strong>even if an exception is raised</strong> inside it. Manual <code>acquire()</code>/<code>release()</code> pairs are fragile precisely because an early <code>return</code> or an exception can skip the <code>release()</code>. As for releasing a lock you don’t hold: a plain <code>Lock</code> will raise <code>RuntimeError: release unlocked lock</code> (it doesn’t track an owner, so any over-release errors); an <code>RLock</code> raises <code>RuntimeError: cannot release un-acquired lock</code> because it <em>does</em> track ownership. Bottom line: <strong>use <code>with</code>, and you sidestep the entire category.</strong></p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercises" class="level2" data-number="12.11">
+<h2 data-number="12.11" class="anchored" data-anchor-id="exercises"><span class="header-section-number">12.11</span> Exercises</h2>
+<section id="exercise-1-fix-chapter-3s-bank-withdrawal-bug" class="level3" data-number="12.11.1">
+<h3 data-number="12.11.1" class="anchored" data-anchor-id="exercise-1-fix-chapter-3s-bank-withdrawal-bug"><span class="header-section-number">12.11.1</span> Exercise 1: Fix Chapter 3’s bank-withdrawal bug</h3>
+<p><strong>Task.</strong> Chapter 3, Exercise 4 had a <code>withdraw</code> that could drive the balance negative under concurrency. Using a lock, fix it so that with a starting balance of <code>100</code> and ten threads each trying to withdraw <code>30</code>, the balance never goes negative and exactly the right number of withdrawals succeed.</p>
+<p><strong>Hint.</strong> The check (<code>balance &gt;= amount</code>) and the act (<code>balance -= amount</code>) must be in the <em>same</em> <code>with lock:</code> block.</p>
+<div id="674c59ca" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Expected: 3 successful withdrawals (3×30=90 ≤ 100), final balance 10, never negative.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-2-reproduce-then-fix-a-deadlock" class="level3" data-number="12.11.2">
+<h3 data-number="12.11.2" class="anchored" data-anchor-id="exercise-2-reproduce-then-fix-a-deadlock"><span class="header-section-number">12.11.2</span> Exercise 2: Reproduce, then fix, a deadlock</h3>
+<p><strong>Task.</strong> Write two threads that deadlock over two locks acquired in opposite orders (use <code>acquire(timeout=...)</code> so your test terminates). Confirm they deadlock. Then rewrite them to acquire both locks in a consistent global order and confirm they complete.</p>
+<div id="a2e85560" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-3-measure-the-cost-of-a-too-big-critical-section" class="level3" data-number="12.11.3">
+<h3 data-number="12.11.3" class="anchored" data-anchor-id="exercise-3-measure-the-cost-of-a-too-big-critical-section"><span class="header-section-number">12.11.3</span> Exercise 3: Measure the cost of a too-big critical section</h3>
+<p><strong>Task.</strong> Run the §7 pipeline two ways: (a) with the <code>time.sleep</code> “work” <em>outside</em> the lock (as written), and (b) with the work moved <em>inside</em> the lock. Time both with <code>time.perf_counter()</code>. Explain why (b) is much slower even though both give the correct count.</p>
+<p><strong>Hint.</strong> Inside the lock, the threads can’t overlap their work — the lock serializes everything it spans.</p>
+<div id="844ddae0" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Expected: (b) ≈ sum of all work; (a) ≈ work overlapped → much faster.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="exercise-4-pipeline-a-thread-safe-latest-result-buffer" class="level3" data-number="12.11.4">
+<h3 data-number="12.11.4" class="anchored" data-anchor-id="exercise-4-pipeline-a-thread-safe-latest-result-buffer"><span class="header-section-number">12.11.4</span> Exercise 4 (Pipeline): a thread-safe latest-result buffer</h3>
+<p><strong>Task.</strong> Build a <code>LatestResult</code> class with <code>set(result)</code> and <code>get()</code> methods, both guarded by a lock, so a producer thread can write the newest result while worker threads read it without tearing. Add a <code>count</code> of how many results have been set. Verify with one writer thread and two reader threads.</p>
+<div id="419bc4fc" class="cell" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># YOUR CODE HERE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="where-this-fits" class="level2" data-number="12.12">
+<h2 data-number="12.12" class="anchored" data-anchor-id="where-this-fits"><span class="header-section-number">12.12</span> Where this fits</h2>
+<p>You can now make any multi-step operation indivisible with a <strong>lock</strong> (<code>with lock:</code>), you understand that the lock protects a <em>discipline</em> (everyone uses the same key) rather than the data itself, you can keep critical sections minimal so concurrency survives, and you can both <strong>cause</strong> and <strong>prevent</strong> deadlock (global lock ordering) and handle reentrancy with <strong><code>RLock</code></strong>.</p>
+<p>But notice the shape of every lock so far: it lets <em>exactly one</em> thread through at a time. Sometimes that’s too strict — you don’t want “one at a time,” you want “<strong>at most N at a time</strong>”: at most 3 jobs on a GPU, at most 10 open connections, at most some bounded number of items buffered. A lock can’t express “N”; it only knows “1.”</p>
+<p><a href="05_semaphore.qmd">Chapter 5</a> generalizes the lock into the <strong><code>Semaphore</code></strong> — a lock with <em>N</em> keys instead of one — and its safer sibling <code>BoundedSemaphore</code>. We’ll use it to cap concurrent processing in the pipeline and to build a <strong>bounded buffer</strong>, the structure that stops a fast producer from overwhelming slow consumers. A lock is just a semaphore with one key; once you see that, both click into place.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../concurrency/03_race_conditions.html" class="pagination-link" aria-label="The race condition — when sharing goes wrong">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">The race condition — when sharing goes wrong</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Advanced Python Programming</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with Quarto</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
