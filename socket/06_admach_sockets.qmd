@@ -1,0 +1,227 @@
+---
+title: "Sockets in Admach — applying the basics to the real inspection system"
+---
+
+> *"It's a socket — why can't the capture process just push the image straight to the browser? And isn't a socket a broadcast that any client can tune into?"*
+
+That single question, asked while reading the Admach inspection code, turns out to hide three different misconceptions — about **who creates a connection**, about **whether a socket is shared**, and about **which process is allowed to talk to a browser**. The two previous chapters built the tools to answer it from first principles; this chapter spends them on the real system.
+
+This chapter assumes you've read [Socket Basics](02_socket_basics.qmd) (file descriptor, IP + port, server-waits/client-dials, why `accept()` returns a new socket), [WebSockets & Socket.IO — Concepts](03_websockets_and_socketio.qmd) (the upgrade, the layer stack, the `sid`, "broadcast is a loop"), and [WebSocket Programming](05_websocket_programming.qmd) (where you built a `python-socketio` server and watched `emit`-to-all fan out). We'll lean on all of it — the Admach server below is the same `python-socketio` pattern you already ran, just wired to real cameras.
+
+By the end you should be able to look at `socketapp.py` and `client/.../socket.js` and say, without hesitation, which side is the server, which side is the client, and why the image has to travel `app.py → Queue → socketapp.py → browser` instead of jumping straight across.
+
+## Mapping the basics onto Admach
+
+Everything from the basics chapters lands directly on the Admach code. Here's the one fact that resolves the "who creates the socket?" confusion:
+
+::: {.callout-important}
+## In Admach, the React UI is the **client** and `socketapp.py` is the **server**
+
+- `socketapp.py` runs `eventlet.listen(('0.0.0.0', 5004))` — it is the one **waiting by the phone** at the known number `:5004`. (This is the `socket()` + `bind()` + `listen()` trio from the basics chapter.)
+- The browser runs `io("http://localhost:5004")` — it is the one **dialing** (`connect()`).
+
+So it is *not* "the UI creates the socket and the Python process connects to it." It is the reverse: **the Python server is waiting, and the UI client dials in.** The UI initiates the call, but it dials *toward* the server. The server never dials the browser.
+:::
+
+And the "is it a broadcast?" worry dies the same way it did in the basics: when three browsers connect, Admach's server holds **three separate private sockets**, and `sio.emit(...)` is the server **looping over those three handsets** — not a shared frequency. (See [Chapter 3's "Is it finally a broadcast?"](03_websockets_and_socketio.qmd) if that still feels surprising.)
+
+## Who is allowed to connect to Admach? (And the security gap)
+
+Recall the two-step gate from the basics chapter: **(1) can they reach the number?** (network) and **(2) are they authorized?** (application). Admach answers step 1 wide open and **skips step 2 entirely** — which is worth seeing in the real code, because it's a genuine exposure.
+
+::: {.callout-warning}
+## In Admach today, the socket asks for no ID
+
+Look at the `connect` handler in `socketapp.py`:
+
+```python
+@sio.event
+def connect(sid, environ):
+    logger.info(f"Connected : {sid}")
+    sio.start_background_task(task, sid)   # immediately starts streaming images
+```
+
+It does **no authentication** — it accepts the caller and starts streaming inspection frames right away. Combined with `socketio.Server(cors_allowed_origins='*')` (accept any web origin) and binding to `0.0.0.0:5004`, this means **any client that can reach the machine on `5004` can connect, receive the inspection images, and even `emit("start_inspection")` / `stop_inspection` to drive the line.** There is no token checked at the socket layer — the JWTs from the login service guard the REST APIs, not this WebSocket.
+
+For a plant rig this is "safe" *only* because step 1 is locked down: the port lives on a closed network behind a firewall, so the **network** is doing the gatekeeping. If `:5004` is ever exposed beyond the plant LAN, that becomes a real exposure. The fix is step 2 — verify a token inside `connect(sid, environ)` (the `environ` carries the handshake headers) and reject unauthorized callers *before* `start_background_task`:
+
+```python
+@sio.event
+def connect(sid, environ):
+    token = extract_token(environ)        # pull JWT from the handshake headers
+    if not is_valid(token):
+        return False                      # refuse the connection
+    sio.start_background_task(task, sid)
+```
+:::
+
+> The [architecture chapter](07_admach_realtime_architecture.qmd) returns to this and shows the cleaner place to close the gap: at a gateway, on the WebSocket upgrade, instead of inside the hot loop.
+
+## The code — Admach's real sockets
+
+Here is the server, the **side that waits**, from `Socket/socketapp.py`:
+
+```python
+import socketio
+import eventlet
+
+# 1. Create the Socket.IO "switchboard": it will hold every client's socket.
+sio = socketio.Server(cors_allowed_origins='*')
+app = socketio.WSGIApp(sio)               # wrap it as a web (WSGI) app
+
+# 3. Fired automatically when a client DIALS IN. `sid` labels this caller.
+@sio.event
+def connect(sid, environ):
+    # start a per-client background task that pushes queued images to THIS caller
+    sio.start_background_task(task, sid)
+
+# The pusher: read the multiprocessing.Queue, emit whatever app.py put there.
+def task(sid):
+    while True:
+        if queue.qsize() > 0:
+            info = queue.get()                 # image dict from app.py
+            sio.emit(info['emit_str'], info)   # write it down every held socket
+        sio.sleep(0)
+
+# 2. Plug in the phone at number :5004 and turn the ringer on.
+def connect_client():
+    eventlet.wsgi.server(eventlet.listen(('0.0.0.0', 5004)), app)
+```
+
+`eventlet.listen(('0.0.0.0', 5004))` is the `socket()` + `bind()` + `listen()` trio from the basics chapter. This process is the one **waiting by the phone**.
+
+And here is the client, the **side that dials**, from `client/src/Component/Pages/ImageCapture/socket.js`:
+
+```javascript
+import io from "socket.io-client";
+import { PythonSocket } from "../../../config";   // "http://localhost:5004"
+
+const socket = io(`${PythonSocket}`);   // <-- this is connect(): the browser DIALS :5004
+export default socket;
+```
+
+```javascript
+// In Inspect.js — the browser listens for the server pushing an "inspection" event:
+socket.on("inspection", (data) => {
+    setImages(data);    // data.camera1 … camera4 hold the base64 frames
+});
+```
+
+::: {.callout-important}
+## Read the two files together
+
+`socketapp.py` calls `listen(...)`. `socket.js` calls `io(...)` which is `connect(...)`. **Listen = wait. Connect = dial.** That asymmetry is the whole answer to "who creates the socket": the server stands the connection up and waits; the client reaches across to it.
+:::
+
+## The visualization
+
+### The connection lifecycle (who acts first)
+
+```{mermaid}
+sequenceDiagram
+    participant B as Browser (client)
+    participant S as socketapp.py (server :5004)
+    Note over S: eventlet.listen((0.0.0.0, 5004))<br/>waiting by the phone
+    B->>S: io("http://localhost:5004")  — DIAL (connect)
+    S-->>B: accept() → new per-client socket + sid
+    Note over S: connect(sid) fires → starts task(sid)
+    B->>S: emit("start_inspection")
+    loop while inspecting
+        S-->>B: emit("inspection", {camera1..4})
+    end
+    B--xS: disconnect() — hang up
+```
+
+### Why the image takes the long road
+
+This is the part no metaphor prepares you for, and it's the heart of the chapter. The camera frames are captured by **`app.py`**, but the browser's socket is held by **`socketapp.py`** — a *different process*. So the image can't go straight across:
+
+```{mermaid}
+flowchart LR
+    HW["Cameras + PLC"] --> A
+    A["app.py<br/>(capture process)<br/>blocking hardware loop"] -->|"multiprocessing.Queue<br/>queue.put(info)"| Q[(Queue)]
+    Q -->|"queue.get()"| S["socketapp.py<br/>(server process)<br/>holds browser sockets"]
+    S -->|"sio.emit('inspection')"| B["Browser"]
+    classDef hw fill:#9C27B0,color:#fff;
+    class HW hw;
+```
+
+`app.py` never touches the browser. It can't — it holds none of the per-client sockets. It hands the frame to the **one process that does** hold them (`socketapp.py`) via the queue, and that process does the actual `emit`. This is the file-descriptor lesson from the basics chapter made concrete: **the connection lives where it was `accept()`ed, and a different process simply doesn't have that socket.**
+
+## Q&A from the field
+
+These are the real questions asked while reading the Admach code — folded back in because each one is a wall a future reader will hit too.
+
+::: {.callout-note collapse="true"}
+## ▶ Q: It's just a socket — why can't `app.py` push the image straight to the browser?
+
+Because the browser's connection **physically lives inside `socketapp.py`**. When the browser dialed `:5004`, the `accept()` happened in `socketapp.py`, so the per-client socket (file descriptor + buffers + protocol state, labelled by its `sid`) is an in-memory object in *that* process's address space.
+
+`app.py` is a different process with different memory. It has no handle to that socket, and you cannot ship a live socket across a process boundary and write to it from the other side. The only way for `app.py` to reach the browser is to ask the process that *owns* the socket to do the send — which is precisely what the `multiprocessing.Queue` is for.
+
+**Takeaway: the data must pass through whoever owns the connection. `app.py` owns none, so it hands off to `socketapp.py`.**
+:::
+
+::: {.callout-note collapse="true"}
+## ▶ Q: Isn't a socket a broadcast that multiple clients can access?
+
+No. A socket is one end of one **private** connection. Multiple clients means multiple *separate* connections, all held by the one server. What looks like "broadcast" (`sio.emit` reaching everyone) is the server **looping over the per-client sockets it holds and sending a copy into each**.
+
+True broadcast does exist, but it is a different transport (UDP multicast — one sender, many listeners, unreliable, no connection). WebSockets run on TCP, which is connection-oriented and point-to-point by definition, so they can never be a true broadcast.
+
+**Takeaway: many private calls + one busy operator looping ≠ one shared frequency.**
+:::
+
+::: {.callout-note collapse="true"}
+## ▶ Q: Can I connect from `app.py` to the browser using the `sid`?
+
+Not directly. The `sid` is just a **lookup key**, and the table it indexes (`sid → socket`) lives inside `socketapp.py`. If `app.py` calls `sio.emit(..., room=sid)` on its *own* Socket.IO object, that object's table is empty — it holds no connections — so the message goes nowhere.
+
+There *is* an official way to emit from an outside process: give the Socket.IO server an external **message-queue manager** (`socketio.RedisManager` / RabbitMQ). Then `app.py` publishes to the broker and `socketapp.py` — which still owns the socket — performs the real send:
+
+```
+app.py.emit(room=sid) → Redis → socketapp.py → browser's socket
+```
+
+Look closely and that is *exactly the pattern Admach already hand-rolls*, just with `multiprocessing.Queue` instead of Redis, and broadcasting to all clients instead of targeting one `sid`:
+
+```
+app.py → multiprocessing.Queue → socketapp.py (owns sockets) → browser
+```
+
+So you can *address* a `sid`, but you can never *bypass* the process that owns it. If you want per-client targeting today, the cheapest change is to put the target `sid` **into the queue message** and have `task()` call `sio.emit(..., room=info['sid'])`.
+
+**Takeaway: a `sid` lets you name a connection, not reach into another process to use it.**
+:::
+
+::: {.callout-note collapse="true"}
+## ▶ Q: Is it the UI that creates the socket, and `socketapp.py` connects to it?
+
+It's the reverse. `socketapp.py` is the **server**: it `listen()`s on `:5004` and **waits**. The UI is the **client**: it `connect()`s (`io("http://localhost:5004")`) and **dials in**. The client initiates the call, but it dials *toward* the waiting server. The server never dials the browser — it can only pick up calls that arrive.
+:::
+
+## Exercises
+
+### Exercise 1: Spot the roles
+
+**Task.** Open `Socket/socketapp.py` and `client/src/Component/Pages/ImageCapture/socket.js`. Without re-reading this chapter, write one sentence for each file stating whether it is the *client* or the *server*, and quote the single line that proves it.
+
+**Expected output.** `socketapp.py` → server (`eventlet.listen((... , 5004))`); `socket.js` → client (`io("http://localhost:5004")`).
+
+### Exercise 2: Trace a frame
+
+**Task.** Starting from a camera grab in `Socket/app.py`, list every hop the image takes until React's `socket.on("inspection", ...)` fires. Name the transport for each hop (function call, `multiprocessing.Queue`, WebSocket).
+
+**Expected output.** `grab_image → encode_imgs → queue.put(info) → [Queue] → queue.get() in task() → sio.emit("inspection") → [WebSocket] → socket.on("inspection")`.
+
+### Exercise 3: Close the security gap
+
+**Task.** Sketch (in pseudocode) the change to `connect(sid, environ)` that would reject an unauthenticated client. Where does the token come from, and what must the client send for the check to pass?
+
+**Hint.** The handshake headers ride in `environ`; the React client would attach the JWT via Socket.IO's `auth` option when it dials.
+
+## Where this fits
+
+You now have the mental model — *private calls, one waiting server, the connection lives where it was accepted* — that explains the entire `app.py → Queue → socketapp.py → browser` path and why it can't be short-circuited.
+
+The natural next question is bigger than sockets: *given all this, what architecture **should** Admach use?* Could the UI side run the socket server and let Python dial in as a client? Should the two Python processes be merged? Where does the unauthenticated-socket gap really get fixed? The [next chapter](07_admach_realtime_architecture.qmd) reasons through it and lands on a concrete recommendation.

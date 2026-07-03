@@ -1,0 +1,15 @@
+/_book/
+/.quarto/
+*_files/
+/site_libs/
+.jupyter_cache/
+
+**/*.quarto_ipynb
+
+# Project virtual environment (recreate with: uv venv .venv && uv pip install -r requirements.txt)
+/.venv/
+
+# Manim render venv (recreate: uv venv .venv-manim && uv pip install manim imageio-ffmpeg)
+/.venv-manim/
+# Manim render output (regenerated from foundations/_manim/operand_stack.py)
+/media/

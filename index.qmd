@@ -1,0 +1,51 @@
+# Preface {.unnumbered}
+
+This is a growing book on **advanced Python programming** — how Python actually *runs*, how programs talk over the **network**, and how they do many things at once with **threads, processes, and async**. Each chapter takes one thing that's genuinely confusing and explains it properly — **intuition first, then the mechanics, then runnable code, then pictures** — preserving the real questions that came up along the way.
+
+It is not API reference and not a how-to. It is the "why does it work this way?" layer that the documentation rarely gives you. Code marked runnable is executed when the book is built, so the printed output is real.
+
+## How to read it
+
+- Each chapter stands alone, but they're ordered so earlier ideas unlock later ones.
+- **Collapsible callouts** hold the optional depth — history, derivations, and a *Q&A from the field* section that captures the real back-and-forth that sharpened the chapter. Skip them on a first pass; open them when you hit the same wall.
+- Code blocks marked as runnable (Python) are executed when the book is built, so the printed output is real, not hand-typed.
+
+## Current chapters
+
+**Python Foundations** — how your program actually runs, before anything else:
+
+- **How Python runs your program** — source → bytecode → the interpreter loop; the call stack of frames; the heap where every object lives; names as *references* (why `b = a` shares rather than copies); and what reclaims memory (reference counting + the cyclic GC). The foundation the networking and concurrency parts build on.
+
+**Networking Fundamentals** — moving bytes between programs:
+
+- **Networking, Hands-On** — for joining engineers: private vs public IP, MAC, DNS, subnet mask, gateway, NAT, and the OSI layers — taught by tracing one real request (browser → website, then laptop → Admach rig), with commands you run on your own machine.
+- **Socket Basics** — what a socket *really* is (a file descriptor), how IP + port identify it, why the server waits and the client dials, and why a socket is a private line, not a broadcast. Runnable pure-Python demo.
+- **WebSockets & Socket.IO — Concepts** — why a browser can't just open a raw socket, how the HTTP "upgrade" works, the full `socket → TCP → WebSocket → Socket.IO` stack, and why "broadcast" is always a loop.
+- **Python Concurrency** — the prerequisite for everything real-time: threads vs processes vs async, the event loop, `async`/`await`, and the one rule (*don't block the loop*) that explains both async servers and Admach's two-process split.
+- **WebSocket Programming** — the hands-on companion: build a WebSocket echo server, a server that pushes without being asked, and a `python-socketio` server fanning one message out to many clients — clean code you run yourself.
+
+**Networking in Admach** — the same ideas applied to the real inspection system:
+
+- **Sockets in Admach** — the real `socketapp.py` / `socket.js` code: who creates the connection, the unauthenticated-socket gap, and why an image must travel `app.py → Queue → socketapp.py → browser` instead of jumping straight across.
+- **Admach Real-Time Architecture** — what the system *should* look like: the client/server role-flip (and why it's wrong here), why the two-process split must stay, and where a Node gateway actually belongs.
+
+**Concurrency — Threads in Depth** — zooming in on one box from the concurrency overview:
+
+- **What is a thread?** — first principles: what a thread is made of (program counter, registers, stack), what it *owns* vs. what it *shares* with the process, the Ready/Running/Blocked state machine, a short history (Dijkstra → POSIX threads → SMT), and what Intel Hyper-Threading actually is. Runnable demos and a thread-lifecycle timeline.
+
+## Building and publishing
+
+From the `tutorial/` folder:
+
+```bash
+quarto preview      # live local preview while editing
+quarto render       # build the static site into _book/
+```
+
+To publish to GitHub Pages:
+
+```bash
+quarto publish gh-pages
+```
+
+(or push `tutorial/**` and let a CI workflow run `quarto render`).

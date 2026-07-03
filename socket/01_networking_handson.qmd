@@ -1,0 +1,415 @@
+---
+title: "Networking, Hands-On — IP, MAC, DNS, subnets, and the OSI layers by example"
+---
+
+> *"What actually happens between pressing Enter and the page showing up? And on the plant floor, why does the Admach rig have an address like `192.168.x.x` that I can't reach from home?"*
+
+This is the **ground floor** for every chapter that follows. If you are a joining engineer — maybe from a mechanical or electrical background — this chapter gives you the working vocabulary of a network: **private vs public IP, MAC address, DNS, subnet mask, gateway**, and how the famous **OSI layers** map onto one real request you can watch on your own machine.
+
+It is deliberately **hands-on**. Every concept is introduced by *tracing one concrete example*, and most come with a real command you can run *right now* to see the same thing on your own computer. Don't just read it — open a terminal and follow along.
+
+::: {.callout-tip}
+## How to read this chapter
+
+We trace **one journey twice**:
+
+1. **You open a browser and load a website** — this introduces *every* concept, including the ones that only exist on the public internet (public IP, DNS).
+2. **An operator's laptop reaches the Admach inspection rig** on the plant network — the *same* concepts, but on a private LAN, which is the network you'll actually work on. The second pass shows what stays the same and what drops away.
+
+By the end, "the network is down" stops being magic and becomes a checklist you can walk.
+:::
+
+## Part 1 — The journey: "I typed a URL and pressed Enter"
+
+You type `http://example.com` and hit Enter. In under a second, packets cross the planet and a page appears. Let's slow that down to a crawl and name every part. Here is the whole trip, which we'll then walk one stop at a time:
+
+```{mermaid}
+flowchart LR
+    YOU["Your laptop<br/>private IP 192.168.1.42"]
+    DNS["DNS<br/>'what's the IP<br/>for example.com?'"]
+    ROUTER["Home router<br/>+ NAT<br/>public IP 203.0.113.7"]
+    NET["The Internet<br/>(routers hop to hop)"]
+    SERVER["example.com server<br/>93.184.216.34"]
+    YOU -->|1 name → number| DNS
+    DNS -->|"93.184.216.34"| YOU
+    YOU -->|2 packet to server| ROUTER
+    ROUTER -->|3 swap private→public| NET
+    NET -->|4 hop by hop| SERVER
+    SERVER -->|5 reply retraces the path| YOU
+    classDef me fill:#2196F3,color:#fff;
+    classDef srv fill:#9C27B0,color:#fff;
+    class YOU me;
+    class SERVER srv;
+```
+
+### Stop 1 — Your machine has an address: the **private IP**
+
+Before anything leaves your laptop, it has to *have a place on the network*. That place is its **IP address**.
+
+Run this and find yours:
+
+```bash
+# macOS / Linux
+ifconfig en0        # macOS — look at the "inet" line
+ip addr show        # Linux  — look at the "inet" line
+```
+
+You'll see something like:
+
+```
+inet 192.168.1.42  netmask 0xffffff00  broadcast 192.168.1.255
+```
+
+That `192.168.1.42` is your **private IP**. Three blocks of numbers are reserved by global agreement as *private* — usable only *inside* a local network, never routable on the open internet:
+
+| Private range | Where you'll see it |
+|---|---|
+| `10.x.x.x` | large corporate / plant networks |
+| `172.16.x.x` – `172.31.x.x` | medium networks, many Docker setups |
+| `192.168.x.x` | home routers, small office, most labs |
+
+::: {.callout-note}
+## Private vs public IP — the core distinction
+
+- A **private IP** is like a **desk extension inside a building** (e.g. "extension 42"). It's only meaningful *inside* that building. A hundred different buildings can all have an "extension 42" — no conflict, because the number never leaves the building.
+- A **public IP** is the building's **single street phone number** that the outside world dials. There is exactly one (per connection point), and it *is* globally unique.
+
+Your laptop has a *private* IP. The whole house shares *one* public IP, handed out by your internet provider. The device that bridges the two is the **router** (Stop 3).
+:::
+
+### Stop 2 — Turning a name into a number: **DNS**
+
+You typed `example.com`, but the network doesn't move data to *names* — it moves data to *IP addresses*. Something must translate the name into a number first. That something is **DNS** (the Domain Name System): the internet's phone book.
+
+See it happen:
+
+```bash
+nslookup example.com
+#   Name:    example.com
+#   Address: 93.184.216.34      ← the name resolved to a number
+
+# or the richer tool:
+dig example.com +short
+```
+
+Your laptop asks a **DNS server** (usually your router or your provider) "what's the IP for `example.com`?", and gets back a number. *Only then* can the request actually go anywhere.
+
+::: {.callout-note}
+## DNS in one line
+
+**DNS = the phone book that turns a human name (`example.com`) into a machine number (`93.184.216.34`).** Names are for people; addresses are for the network. DNS is the lookup between them — and like a phone book, the answer is *cached* for a while so you don't look it up every single time.
+:::
+
+::: {.callout-tip collapse="true"}
+## ▶ See who *your* DNS server is
+
+```bash
+# macOS
+scutil --dns | grep nameserver | head
+# Linux
+cat /etc/resolv.conf | grep nameserver
+```
+
+On a home network this is almost always your router's address (e.g. `192.168.1.1`) — the router then forwards the question upstream to your provider. On the Admach plant LAN, there may be no DNS at all, and machines are reached by raw IP. (More in Part 2.)
+:::
+
+### Stop 3 — Leaving the building: the **gateway**, **subnet mask**, and **NAT**
+
+Now your laptop has the destination number (`93.184.216.34`) and its own address (`192.168.1.42`). The very first decision it makes is: **is this destination on my own local network, or somewhere outside it?** The answer determines whether it delivers the packet directly or hands it to the router to forward.
+
+How does it decide? The **subnet mask**.
+
+#### The subnet mask — "which part of the address is my neighbourhood"
+
+Your `ifconfig` line showed a `netmask` (e.g. `255.255.255.0`, sometimes written `/24`). The subnet mask splits every IP into two parts: **the network part** (your neighbourhood) and **the host part** (the specific machine).
+
+```
+IP address:   192.168.1.42
+Subnet mask:  255.255.255.0   (= /24)
+              └──────┬─────┘ └─┬─┘
+              network part    host part
+              192.168.1   .    42
+```
+
+With a `/24` mask, the rule is: **any address sharing `192.168.1.` is a local neighbour** (deliver directly); anything else is "outside" (send to the gateway). So:
+
+- `192.168.1.99` → same neighbourhood → talk to it **directly**.
+- `93.184.216.34` → different neighbourhood → hand it to the **gateway**.
+
+::: {.callout-note}
+## Subnet mask, plainly
+
+**The subnet mask is the ruler that marks where "my local network" ends.** Same network part = a neighbour you can reach directly. Different network part = a stranger you must route through the gateway. It's the single most useful number for answering *"why can't these two machines see each other?"* — if their network parts don't match, they're not neighbours.
+:::
+
+#### Two addresses you can never assign
+
+Before counting how big a network is, know this: in **every** subnet, **two** addresses are reserved and can't be given to a machine.
+
+- **The network address** — the *first* address, where all host bits are `0`. It's the *name of the network itself*, not a host. In `192.168.1.0/24` that's `192.168.1.0` = "this whole network." (Like writing *"Maple Street"* on an envelope instead of *"12 Maple Street"* — it names the street, not a house.)
+- **The broadcast address** — the *last* address, where all host bits are `1`. A packet sent here goes to *every* host on the subnet at once. In `192.168.1.0/24` that's `192.168.1.255` — which is exactly the `broadcast` value your `ifconfig` line printed.
+
+So the usable count is always **2^(host bits) − 2**:
+
+```
+192.168.1.0/24   (8 host bits → 2^8 = 256 addresses)
+
+192.168.1.0     ← network address   — RESERVED ("the network")
+192.168.1.1     ← first usable      (often the gateway, by convention)
+   ...            254 usable hosts
+192.168.1.254   ← last usable
+192.168.1.255   ← broadcast         — RESERVED ("everyone at once")
+```
+
+(That broadcast address is a *genuine* network-level "send to all." Keep it in mind — the socket chapters spend real effort explaining why a normal TCP socket is **not** this.)
+
+::: {.callout-note}
+## Reading a subnet mask: `/24` vs `/20`
+
+The `/24` example above is the easy case — the network/host split lands on a clean dot (`192.168.1` . `42`). Real networks aren't always so tidy. The `/N` is just **how many leading bits are the network part**; the rest are host bits. When `N` isn't a multiple of 8, the boundary falls *inside* an octet — and that's where engineers trip.
+
+Take **`/20`**, mask **`255.255.240.0`**:
+
+```
+255      .255     .240     .0
+11111111.11111111.11110000.00000000
+└────── 20 network bits ──┘└ 12 host bits ┘
+```
+
+The third octet `240` = `11110000` — **4 network bits + 4 host bits**. The split is mid-octet, which is the whole reason `/20` looks less obvious than `/24`.
+
+**Size:** 12 host bits → `2^12 = 4096` addresses → **4094 usable** (minus the two reserved). A `/20` is a *big* network; a `/24` holds only 254.
+
+**Where's the boundary?** Because the mask locks only the top 4 bits of the third octet, that octet can sweep a **block of 16** values before the network changes. For `10.20.16.0/20`:
+
+```
+network address:  10.20.16.0
+usable range:     10.20.16.1   →   10.20.31.254
+broadcast:        10.20.31.255
+```
+
+So `10.20.16.5` and `10.20.31.200` are **the same network** (talk directly); `10.20.32.5` is **a different network** (go via the gateway). The blocks always start at multiples of 16 in the third octet: `…0.0`, `…16.0`, `…32.0`, `…48.0`, …
+
+**The shortcut** for any mask that lands in an octet: **block size = 256 − (that octet's mask value)**.
+
+| CIDR | 3rd-octet mask | Block step (3rd octet) | Total | Usable |
+|---|---|---|---|---|
+| `/24` | `255` | 1   | 256  | 254 |
+| `/23` | `254` | 2   | 512  | 510 |
+| `/22` | `252` | 4   | 1024 | 1022 |
+| `/21` | `248` | 8   | 2048 | 2046 |
+| **`/20`** | **`240`** | **16** | **4096** | **4094** |
+
+`256 − 240 = 16` → networks step by 16 in the third octet. That single subtraction is the whole trick.
+:::
+
+#### The gateway — the door out
+
+The **gateway** (a.k.a. default gateway) is the address of your **router** — the one door through which all "outside" traffic leaves. Find yours:
+
+```bash
+# macOS
+route -n get default | grep gateway       #   gateway: 192.168.1.1
+# Linux
+ip route | grep default                   #   default via 192.168.1.1 ...
+```
+
+Your laptop sends the outbound packet to `192.168.1.1` (the gateway) and says, in effect, "you figure out how to reach `93.184.216.34`."
+
+#### NAT — swapping your private address for the public one
+
+Here's the sleight of hand that makes the whole private/public split work. Your packet leaves with source address `192.168.1.42` — but that's a *private* address; no server on the internet could reply to it (it isn't globally unique). So the router performs **NAT** (Network Address Translation): it **rewrites the packet's source from your private IP to the house's single public IP**, remembers it did so, and sends it on. When the reply comes back to the public IP, the router looks up its note and forwards it to *your* private IP.
+
+```{mermaid}
+flowchart LR
+    L["laptop<br/>src 192.168.1.42"] -->|private| R["Router (NAT)"]
+    R -->|"src rewritten →<br/>203.0.113.7"| I["Internet"]
+    I -->|reply to 203.0.113.7| R
+    R -->|"forwarded back →<br/>192.168.1.42"| L
+    classDef r fill:#2196F3,color:#fff;
+    class R r;
+```
+
+::: {.callout-note}
+## NAT in one line
+
+**NAT lets many private machines share one public address.** The router swaps your private source IP for the public one on the way out, and swaps it back on the way in. It's why your whole house (or plant) browses the web through a *single* public IP — and why, from the outside, individual internal machines are invisible by default.
+
+This is also your first security fact: NAT means the outside world **cannot dial your laptop directly** — there's no public address that points to it. (We'll see the same protection around the Admach rig.)
+:::
+
+#### See your own public IP
+
+```bash
+curl https://api.ipify.org      # prints the ONE public IP your whole network shares
+```
+
+Run it from two devices on the same Wi-Fi — you'll get the **same** public IP from both, even though their private IPs differ. That's NAT, observed directly.
+
+### Stop 4 — The local hop needs a *hardware* address: the **MAC**
+
+There's a layer *below* IP that beginners rarely meet but every engineer eventually needs. IP addresses get a packet across the whole internet, machine to machine — but each *individual physical hop* (laptop → router, router → next router) is delivered using a different kind of address: the **MAC address**.
+
+A **MAC address** is the permanent, factory-burned hardware ID of a network interface — your Wi-Fi card, your Ethernet port. It looks like `a4:83:e7:2c:91:0b` (six pairs of hex). See yours:
+
+```bash
+ifconfig en0 | grep ether        # macOS   →  ether a4:83:e7:2c:91:0b
+ip link show                     # Linux   →  link/ether a4:83:e7:...
+```
+
+Why two kinds of address? Because they do different jobs:
+
+| | **IP address** | **MAC address** |
+|---|---|---|
+| Scope | end-to-end, across the whole internet | one local hop only |
+| Assigned by | the network (changes if you move networks) | the factory (burned into the hardware) |
+| Analogy | the mailing address on the envelope | the hand-to-hand handoff between two specific post offices |
+
+The envelope (IP packet) keeps the **same** final IP address the entire journey. But at each hop, it's physically handed from one device to the next using **MAC** addresses, which are rewritten at every hop. IP says *where it's ultimately going*; MAC says *who do I physically hand this to right now*.
+
+::: {.callout-tip collapse="true"}
+## ▶ Watch MAC addresses get resolved (ARP)
+
+How does your laptop learn the *MAC* of the gateway, when all it knows is the gateway's *IP*? A little protocol called **ARP** ("who has 192.168.1.1? tell me your MAC"). See the table it builds:
+
+```bash
+arp -a       # lists  hostname (IP) at MAC-address  for local neighbours
+```
+
+Every entry is a local machine your laptop has learned the hardware address of. Notice you only ever see *local* MACs — you never learn the MAC of `example.com`, because MAC is local-hop-only.
+:::
+
+### Stop 4½ — The packet arrived at the machine. But *which program*? the **port**
+
+The IP got your request all the way to `example.com`'s machine. But that machine runs *many* programs at once — a web server, maybe an SSH daemon, a database. The arriving packet has to be handed to the **right** one. The number that decides this is the **port**.
+
+A **port** is **not** anything physical — it's *not* the socket on the back of the machine (that's an *Ethernet* port, a different thing entirely). A network port is just **a number** — any value from 0 to 65535 — that the operating system uses as a **label to sort incoming data to the right program.**
+
+Here's the problem it solves. One machine has **one** IP address but runs **many** programs that all use the network. When data arrives, the OS asks: *which program does this belong to?* The IP got the data to the building; the port delivers it to the right room. The port number is stamped on every packet, right next to the IP.
+
+::: {.callout-note}
+## What *is* a port, really? (analogies for a hardware background)
+
+If you come from mechanical/electrical/instrumentation work, two analogies make it concrete:
+
+- **A multi-pin connector or terminal block.** The cable (the IP address) reaches the device, but the bundle carries many separate signals. Each **pin / terminal number** routes its wire to a specific internal circuit. The port number *is* the pin number: same connector, many independently-addressed lines. Pin 22 always goes to the SSH circuit; pin 443 always to the web circuit.
+- **A PLC's addressed registers.** The PLC sits at one network node, but inside it holds hundreds of registers, each at a numbered address. You don't write to "the PLC" — you write to *register 40001*. A port is that register number for *programs*: the IP finds the PLC, the port selects what inside it receives the data.
+
+Three facts that follow, and that's all you need:
+
+1. **A port is owned by at most one listening program at a time.** Two programs can't both claim port 5004 — the second gets "address already in use," exactly like two wires can't share one terminal.
+2. **Low numbers are conventions, not laws.** `80`/`443` (web), `22` (SSH), `5432` (Postgres) are agreed-upon defaults so clients know where to dial — like standardized pin-outs on a connector. Admach just *chose* `5004` for its socket server; nothing was special about that number until it claimed it.
+3. **The port is what makes a program *reachable*.** A program that claims no port is invisible to the network — it can still *dial out* as a client (the OS lends it a temporary port for the call), but nothing can dial *in*. Claiming a port is precisely the act of saying "I am open for incoming connections at this number."
+:::
+
+See which programs on *your* machine are holding ports right now:
+
+```bash
+# macOS / Linux — list listening ports and the program holding each
+lsof -nP -iTCP -sTCP:LISTEN          # macOS
+ss -tlnp                             # Linux  (or: netstat -tlnp)
+```
+
+Each line is one program that has *claimed a port* — a service waiting to be reached. That `address:port` pairing (e.g. `127.0.0.1:5432` for Postgres) is the exact thing the next part of the book is built on: **the IP says *which machine*, the port says *which program*.**
+
+### Stop 5 — Now name the layers: **OSI, by example**
+
+You've just met every concept the OSI model organizes — so the layers stop being abstract and become *labels for things you already understand*. The **OSI model** is just a way of splitting "networking" into stacked layers, each with one job, each talking only to the layer above and below. Here's the journey you just traced, with each part filed under its layer:
+
+```{mermaid}
+flowchart TB
+    L7["<b>L7 Application</b><br/>HTTP — 'GET example.com'<br/>(also: DNS, the browser)"]
+    L4["<b>L4 Transport</b><br/>TCP — reliable, ordered byte-stream<br/>+ PORT numbers (which program)"]
+    L3["<b>L3 Network</b><br/>IP — addressing + routing<br/>private/public IP, subnet, gateway, NAT"]
+    L2["<b>L2 Data Link</b><br/>MAC addresses, ARP<br/>the local hop"]
+    L1["<b>L1 Physical</b><br/>Wi-Fi radio, Ethernet copper<br/>actual bits"]
+    L7 --> L4 --> L3 --> L2 --> L1
+    classDef hi fill:#2196F3,color:#fff;
+    class L3,L4 hi;
+```
+
+Read it top-down as your request descends the stack on the way out:
+
+| Layer | What it does | The thing you met |
+|---|---|---|
+| **L7 Application** | speaks the app's language | HTTP request; DNS lookup |
+| **L4 Transport** | reliable stream + *which program* | TCP; **port numbers** |
+| **L3 Network** | *which machine*, anywhere | **IP, subnet mask, gateway, NAT** |
+| **L2 Data Link** | *which device, next hop* | **MAC address, ARP** |
+| **L1 Physical** | actual signal on the medium | Wi-Fi / Ethernet |
+
+::: {.callout-note}
+## The mental model that makes OSI stick
+
+Each layer **wraps** the one above it, like nesting envelopes, then the receiver **unwraps** in reverse:
+
+> Your HTTP request (L7) is put inside a TCP segment with a port (L4), inside an IP packet with addresses (L3), inside a frame with MACs (L2), turned into signals (L1). The server peels them off in the opposite order.
+
+You don't *write* most of these — the OS and hardware handle L1–L4. **You live at L7 (and the top of L4 when you pick a port).** That's exactly why the next chapter can say "a socket is your doorway, the OS carries it the rest of the way." Now you know what "the rest of the way" actually is.
+:::
+
+::: {.callout-tip collapse="true"}
+## ▶ Watch the whole path, hop by hop (traceroute)
+
+```bash
+traceroute example.com      # macOS / Linux  (tracert on Windows)
+```
+
+Each line is one **router hop** — one L3 step closer to the destination. The first hop is almost always your gateway (`192.168.1.1`); the last is the server. You're watching IP routing happen, live.
+:::
+
+## Part 2 — The same journey on the Admach plant LAN
+
+Now the payoff for *this* book. An operator's laptop reaching the Admach inspection rig uses the **exact same machinery** — but because it's a *private, local* network, several stops simplify or vanish. Here's the same trip, plant edition:
+
+```{mermaid}
+flowchart LR
+    OP["Operator laptop<br/>192.168.1.50"]
+    SW["Plant switch<br/>(LAN)"]
+    RIG["Admach rig<br/>192.168.1.10 : 5004"]
+    OP -->|"same subnet → direct,<br/>via MAC, no gateway"| SW --> RIG
+    classDef rig fill:#9C27B0,color:#fff;
+    class RIG rig;
+```
+
+What's the **same**, and what **drops away**:
+
+| Concept | On the internet (Part 1) | On the Admach LAN (Part 2) |
+|---|---|---|
+| **Private IP** | your laptop has one | **everything** has one — laptop `192.168.1.50`, rig `192.168.1.10`. Often **static** (manually fixed), so the rig's address never changes. |
+| **Subnet mask** | decides local vs outside | both are `192.168.1.x/24` → **same neighbourhood** → they talk **directly**. |
+| **Gateway / NAT** | needed to leave the building | **not used** for laptop↔rig — they're neighbours, so traffic never goes through the router. NAT only matters if the plant reaches *out* to the internet. |
+| **MAC / ARP** | used on each hop | used on the **single local hop** laptop→switch→rig. This is the layer actually doing the delivery here. |
+| **Public IP** | one, shared, NAT'd | usually **none needed** — the rig is deliberately *not* reachable from outside the plant. |
+| **DNS** | name → number | often **skipped** — you connect by raw IP (`192.168.1.10:5004`), no name to resolve. |
+| **Ports** | `:443` for web | `:5004` for Admach's socket server, `:5001` Node, `:5000` login — the same "which program" idea. |
+
+::: {.callout-important}
+## The one security fact this explains
+
+Earlier chapters note that the Admach socket server "is safe only because it sits on a closed network behind a firewall." **Now you can see exactly why.** The rig has a **private IP and no public address** — so, just like your laptop behind NAT, **nothing outside the plant can dial it.** The network itself is the gatekeeper. The day someone gives the rig a public IP or port-forwards `:5004` through the router, that protection evaporates — which is precisely the exposure the architecture chapter warns about.
+:::
+
+::: {.callout-note}
+## Why static private IPs on the plant
+
+Home devices get a *random* private IP from the router each time (via DHCP) — fine for a laptop, but useless for a server you must reliably reach. So plant equipment like the Admach rig is given a **static** private IP that never changes. That's why `192.168.1.10:5004` can be hard-coded in the client config: the address is a fixed fact of the network, like a labelled terminal on a panel.
+:::
+
+## A field checklist — "the network is down"
+
+Because every concept here is observable, troubleshooting becomes a *sequence*, not a guess. When two machines can't talk, walk it in order:
+
+1. **Do I have an IP at all?** `ifconfig` / `ip addr` — if it's blank or `169.254.x.x`, you never got an address. (Cable? Wi-Fi? DHCP?)
+2. **Is the other machine a neighbour?** Compare the network parts under the subnet mask. Different network part → you need a gateway/route, not a direct connection.
+3. **Can I reach it at the IP level?** `ping 192.168.1.10` — replies mean L3 works.
+4. **Is the program actually listening on its port?** `ping` succeeding but the app failing means L3 is fine but L4/L7 isn't — the rig is up, but is `:5004` running? (The socket chapters explain this layer.)
+5. **Name not resolving?** `nslookup <name>` — if the IP works but the name doesn't, it's a DNS problem, not a network problem.
+
+Each step maps to a layer you now understand — that's the whole point of learning them.
+
+## Where this fits
+
+You now have the working network vocabulary every later chapter assumes: **private vs public IP, subnet mask, gateway, NAT, MAC, DNS, ports**, and the **OSI layers** as labels for things you've actually seen on your own machine.
+
+The next chapter zooms into the one layer where *you* write code — the **socket**, your program's doorway at the top of L4/L3. Everything below it (the routing, the MACs, the NAT) is now a known quantity you can stop worrying about, exactly because you spent this chapter making it concrete.

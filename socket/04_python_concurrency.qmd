@@ -1,0 +1,259 @@
+---
+title: "Python Concurrency — threads, processes, and the async event loop"
+---
+
+> *"My program has to do two things at once — wait for the network **and** keep working. A WebSocket server has to hold 50 conversations at the same time. How does one program do that?"*
+
+This chapter is the **prerequisite** for everything real-time that follows. WebSocket servers are `async`. Admach runs as two separate *processes* bridged by a queue. Neither makes sense until you understand the three ways a Python program can do more than one thing at a time — **threads, processes, and async** — and *why* each exists.
+
+We build from one problem: **a single, straight-line program blocks**, and blocking is fatal when you must wait on slow things (the network, a disk, a PLC) while staying responsive. Each model is a different escape from blocking.
+
+::: {.callout-tip}
+## How to use this chapter
+
+The code here is meant to be **copied into a file and run yourself** — `python demo.py` — so you can watch the timing with your own eyes. Each snippet is short and self-contained. The numbers in the text are what you should roughly see; your exact times will vary.
+
+One concept at a time: **the blocking problem → threads → processes → async**, then **which to use when**, mapped onto Admach.
+:::
+
+## The whole landscape, before the details
+
+```{mermaid}
+flowchart TB
+    Q["The problem:<br/>one program, two things at once"]
+    Q --> B["A straight-line program<br/><b>BLOCKS</b> — it stops dead<br/>while waiting on slow I/O"]
+    B --> T["<b>Threads</b><br/>many workers, ONE shared memory<br/>OS switches between them<br/><i>great for I/O waiting</i>"]
+    B --> P["<b>Processes</b><br/>separate memory each<br/>true parallelism<br/><i>great for CPU work</i>"]
+    B --> A["<b>async / event loop</b><br/>ONE worker that never<br/>sits idle waiting<br/><i>great for many connections</i>"]
+    T --> ADM["Maps onto Admach:<br/>blocking PLC/camera loop → its own PROCESS<br/>many WebSocket clients → an ASYNC server"]
+    P --> ADM
+    A --> ADM
+    classDef k fill:#2196F3,color:#fff;
+    classDef adm fill:#9C27B0,color:#fff;
+    class T,P,A k;
+    class ADM adm;
+```
+
+Keep this picture in mind: every model below is a different answer to "how do I not freeze while waiting?"
+
+## 1. The problem: blocking
+
+Start with a single cook in a kitchen. Some tasks involve **waiting** — water boiling, dough proving. A straight-line program handles a wait by *standing there doing nothing* until it's over. That's **blocking**: the program stops at the slow line and nothing after it can happen.
+
+Here `time.sleep(2)` stands in for any slow wait — a network reply, a disk read, a PLC register poll:
+
+```python
+# blocking.py  — run with: python blocking.py
+import time
+
+def fetch(name, seconds):
+    print(f"start {name}")
+    time.sleep(seconds)          # ← BLOCKS: the whole program waits here, doing nothing
+    print(f"done  {name} (waited {seconds}s)")
+
+start = time.perf_counter()
+
+fetch("A", 2)                    # nothing else can run until this finishes...
+fetch("B", 2)                    # ...then this starts. The waits happen one after another.
+fetch("C", 2)
+
+print(f"\ntotal: {time.perf_counter() - start:.1f}s")   # ≈ 6.0s — the waits ADD UP
+```
+
+Expected output — the three 2-second waits run **back to back**, so it takes ~6 seconds:
+
+```
+start A
+done  A (waited 2s)
+start B
+done  B (waited 2s)
+start C
+done  C (waited 2s)
+
+total: 6.0s
+```
+
+The point: **six seconds of wall-clock time, but the program spent almost all of it doing nothing — just waiting.** If these were three network requests, you waited on three replies one at a time when they could have overlapped. *That waste is the problem every model below solves.*
+
+## 2. Threads — many workers, one shared kitchen
+
+The first fix: **more cooks in the same kitchen.** A **thread** is an independent line of execution; the OS rapidly switches between threads, so while one thread is *blocked waiting*, another can run. They share the same memory (the same kitchen, the same counters and fridge).
+
+Same work, but each `fetch` runs in its own thread:
+
+```python
+# threads.py  — run with: python threads.py
+import time
+import threading
+
+def fetch(name, seconds):
+    print(f"start {name}")
+    time.sleep(seconds)          # this thread blocks here — but OTHER threads keep going
+    print(f"done  {name} (waited {seconds}s)")
+
+start = time.perf_counter()
+
+workers = [
+    threading.Thread(target=fetch, args=("A", 2)),
+    threading.Thread(target=fetch, args=("B", 2)),
+    threading.Thread(target=fetch, args=("C", 2)),
+]
+for w in workers:            # start all three — their waits now OVERLAP
+    w.start()
+for w in workers:            # wait for all three to finish
+    w.join()
+
+print(f"\ntotal: {time.perf_counter() - start:.1f}s")   # ≈ 2.0s — waits overlapped!
+```
+
+Now the three 2-second waits happen **at the same time**, so the total is ~2 seconds, not 6. Three cooks each watching their own pot.
+
+::: {.callout-warning}
+## The catch: the GIL — threads help *waiting*, not *crunching*
+
+Python has a **Global Interpreter Lock (GIL)**: only one thread runs Python *code* at a time. So threads are brilliant when the work is **waiting on I/O** (network, disk, PLC) — the waiting thread releases the lock, letting others run. They give you almost **nothing** for **CPU-heavy** work (image math, number crunching), because only one thread can compute at a time regardless.
+
+Rule of thumb: **threads for I/O-bound work, not CPU-bound work.** For CPU work you need *processes* (next).
+:::
+
+::: {.callout-note}
+## Shared memory is power *and* danger
+
+Threads share one memory space, so passing data between them is trivial — but two threads touching the same variable at once causes **race conditions** (corrupted, unpredictable state). This is why threaded code often needs **locks**. The next model, processes, avoids this by *not* sharing memory at all — at a different cost.
+:::
+
+## 3. Processes — separate kitchens, true parallelism
+
+A **process** is a whole separate Python program with its **own memory**. The OS can run different processes on different CPU cores *simultaneously* — real parallelism, and **no GIL between them** (each process has its own). This is the fix for **CPU-bound** work.
+
+```python
+# processes.py  — run with: python processes.py
+import time
+from multiprocessing import Process
+
+def crunch(name, seconds):
+    print(f"start {name}")
+    time.sleep(seconds)          # imagine heavy CPU work here, not just a wait
+    print(f"done  {name}")
+
+if __name__ == "__main__":       # required on macOS/Windows for multiprocessing
+    start = time.perf_counter()
+
+    workers = [
+        Process(target=crunch, args=("A", 2)),
+        Process(target=crunch, args=("B", 2)),
+        Process(target=crunch, args=("C", 2)),
+    ]
+    for w in workers:
+        w.start()
+    for w in workers:
+        w.join()
+
+    print(f"\ntotal: {time.perf_counter() - start:.1f}s")   # ≈ 2.0s, on separate cores
+```
+
+The trade-off is the mirror image of threads:
+
+| | **Threads** | **Processes** |
+|---|---|---|
+| Memory | **shared** (one space) | **separate** (one each) |
+| Parallel CPU? | No (GIL) | **Yes** (separate cores) |
+| Passing data | trivial (shared vars) | must **send** it (queues, pipes) |
+| Best for | I/O-bound waiting | CPU-bound crunching |
+| Risk | race conditions | higher memory, slower to start |
+
+::: {.callout-important}
+## This is *exactly* the Admach two-process split
+
+Remember from the socket chapters: `app.py` (cameras + PLC) and `socketapp.py` (the WebSocket server) are **separate processes**, and that's *why* `app.py` can't touch the browser's socket — separate processes have **separate memory**, so a socket living in one is invisible to the other. They communicate through a `multiprocessing.Queue` precisely because they *can't* share variables directly. The "separate memory" row in the table above is the whole reason that queue exists.
+:::
+
+## 4. async — one worker that never waits idle
+
+Now the model that powers WebSocket servers — and the one the WebSocket Programming chapter needs you to understand.
+
+Go back to **one cook**. Threads added more cooks; **async makes the single cook smarter.** Instead of standing at the boiling pot (blocking), the cook puts the pot on, and *while it boils* starts chopping vegetables, then stirs a sauce — switching tasks at every point where they'd otherwise just *wait*. One cook, never idle, juggling many tasks by never standing still during a wait.
+
+Three new words make this work:
+
+- **`async def`** — marks a function as a *coroutine*: a task that can be paused and resumed.
+- **`await`** — the point where the coroutine says *"this will take a while — pause me here and go do something else; wake me when it's ready."* Crucially, `await` only yields at these marked points (**cooperative** switching), unlike threads where the OS interrupts anywhere.
+- **the event loop** — the cook's to-do list and scheduler. It runs one coroutine until it hits an `await`, parks it, runs another, and comes back when the first is ready. **There is exactly one event loop driving everything.**
+
+```python
+# async_demo.py  — run with: python async_demo.py
+import asyncio
+import time
+
+async def fetch(name, seconds):
+    print(f"start {name}")
+    await asyncio.sleep(seconds)   # ← await: "I'll be waiting — loop, go run others"
+    print(f"done  {name} (waited {seconds}s)")
+
+async def main():
+    start = time.perf_counter()
+    # launch all three coroutines and let the loop interleave them:
+    await asyncio.gather(
+        fetch("A", 2),
+        fetch("B", 2),
+        fetch("C", 2),
+    )
+    print(f"\ntotal: {time.perf_counter() - start:.1f}s")   # ≈ 2.0s — one thread, overlapped
+
+asyncio.run(main())          # asyncio.run STARTS the single event loop
+```
+
+Same ~2-second result as threads — but with **one thread, one event loop**, no OS thread-switching and no locks. While `fetch("A")` is `await`-ing its sleep, the loop runs `fetch("B")`, then `fetch("C")`. The waits overlap because the loop never sits idle.
+
+::: {.callout-note collapse="true"}
+## ▶ "Why can't I start a second event loop?" — the thing that trips everyone
+
+`asyncio.run(...)` starts **the** event loop. If you call it while a loop is *already running* (for example inside a Jupyter notebook, which runs its own loop, or inside another coroutine), Python raises **`RuntimeError: this event loop is already running`** or **`asyncio.run() cannot be called from a running event loop`**.
+
+The intuition: there's **one cook with one to-do list**. You don't hire a second cook to manage the *same* list — you hand new tasks to the cook you have (with `await` or `asyncio.gather`/`create_task`). One loop per thread, period.
+
+This is *exactly* why running async demos inside a notebook is awkward, and why a WebSocket server — which `await`s on every client — is structured as coroutines scheduled on **one** loop, not as `asyncio.run()` calls scattered around. When you read the WebSocket Programming chapter next, every `async def` and `await` you see is a task being handed to this single loop.
+:::
+
+::: {.callout-warning}
+## The one rule that breaks async: never block the loop
+
+Because there's **one** loop doing everything, a single coroutine that *blocks* — calls plain `time.sleep(5)` instead of `await asyncio.sleep(5)`, or runs a long CPU crunch, or makes a synchronous network/PLC call — **freezes the entire program**. Every other task stops, because the one cook is standing still.
+
+This is the deepest reason for Admach's architecture: the camera/PLC loop is full of **blocking** calls (`time.sleep`, synchronous `snap7` reads). You **cannot** put that in the same event loop as the async WebSocket server — it would freeze every connected browser. So it lives in its **own process**. async and blocking code don't mix in one loop; that incompatibility is what forced the two-process design.
+:::
+
+## 5. Which model — and how Admach uses all of this
+
+There's no "best" — each fits a different shape of work:
+
+| Your work is… | Use | Why |
+|---|---|---|
+| **Waiting on I/O**, a few tasks | **threads** | simple; waits overlap; shared memory is convenient |
+| **CPU-heavy** (image math, crunching) | **processes** | real parallelism across cores; sidesteps the GIL |
+| **Waiting on I/O**, *many* connections (a server) | **async** | one thread handles thousands of waits cheaply, no per-connection thread cost |
+| **A blocking loop next to a server** | **processes** (one each) | keep the blocking code out of the async loop |
+
+Now read Admach through this table — every choice it made is here:
+
+```{mermaid}
+flowchart LR
+    CAP["<b>app.py</b> — capture process<br/>blocking camera + PLC loop<br/>(time.sleep, sync snap7)"]
+    SRV["<b>socketapp.py</b> — server process<br/>ASYNC WebSocket server<br/>holds many browser sockets"]
+    CAP -->|"multiprocessing.Queue<br/>(separate memory → must send)"| SRV
+    SRV -->|async emit| B["browsers"]
+    classDef p fill:#9C27B0,color:#fff;
+    class CAP,SRV p;
+```
+
+- The capture loop is **blocking** → it gets its **own process** (can't share the async loop).
+- The WebSocket server serves **many clients waiting** → it's **async** (one loop, many sockets).
+- They're **separate processes** → separate memory → they bridge with a **queue**, which is also why `app.py` can't reach the browser's socket directly.
+
+Every "why is it built this way?" from the socket chapters resolves to a line in the concurrency table above.
+
+## Where this fits
+
+You now have the three models — **threads** (overlap I/O waits, shared memory), **processes** (true parallelism, separate memory), and **async** (one loop, never idle) — and the one rule that ties them together: **don't block the loop.**
+
+That last idea is the key to the next chapter. **[WebSocket Programming](05_websocket_programming.qmd)** is built entirely on `async def` / `await` / the event loop you just met — now you'll read its server code and understand *why* it's async, what every `await` is doing, and why a WebSocket server is the textbook case for the async model.

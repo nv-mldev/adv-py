@@ -1,0 +1,140 @@
+---
+title: "WebSockets & Socket.IO — Concepts: letting a browser hold a live connection"
+---
+
+> *"If a raw socket already gives me a two-way pipe, why does the web need a whole separate thing called a WebSocket? And once I have one, is it finally a broadcast?"*
+
+The [previous chapter](02_socket_basics.qmd) built the foundation: a socket is a file descriptor, identified by IP + port, made reliable and private by TCP, with a server that waits and a client that dials. That's everything two *server* programs need to talk. But a **browser** can't just call `socket()` and `connect()` — the web was built on a different conversation pattern, and bridging that gap is exactly what WebSockets and Socket.IO are for.
+
+This chapter adds the three layers that turn a raw TCP socket into a named, browser-friendly, real-time event channel — and keeps the same hard rule from before: **it is still not a broadcast.**
+
+## A short history
+
+::: {.callout-tip collapse="true"}
+## ▶ Where WebSockets (2011) and Socket.IO (2010–) came from
+
+- **WebSocket (RFC 6455, 2011)** — a protocol that lets a *browser* hold a long-lived, two-way connection to a server. Before it, browsers could only do request→response (HTTP). WebSocket reuses the HTTP port (80/443) to start, then "upgrades" the connection so the server can push data to the page at any time.
+- **Socket.IO (2010–, JavaScript/Python libraries)** — a *library* layered on top of WebSocket (with fallbacks) that adds reconnection, named events (`emit("event", ...)`), rooms, and broadcasting helpers. It exists in many languages — `socket.io-client` in the browser, `python-socketio` on a Python server, and so on.
+
+So the full stack, from the raw socket you already know up to a named event, is: **Berkeley socket → TCP → WebSocket → Socket.IO → your application event.**
+:::
+
+## The problem WebSockets solve
+
+Imagine a server that wants to **push** something to a browser the moment it happens — a chat message, a stock tick, a live sensor reading. With plain HTTP, the server *cannot start the conversation*. HTTP is strictly **request → response**: the browser asks, the server answers, the connection closes. The server has no way to say "hey, something new happened" unprompted.
+
+Before WebSockets, people faked it with **polling** — the browser asking, over and over, *"anything new? anything new? anything new?"*:
+
+```{mermaid}
+sequenceDiagram
+    participant B as Browser
+    participant S as Server
+    Note over B,S: HTTP polling — the browser must keep asking
+    B->>S: GET /updates ?  (nothing yet)
+    S-->>B: 200 — empty
+    B->>S: GET /updates ?  (nothing yet)
+    S-->>B: 200 — empty
+    B->>S: GET /updates ?  (finally!)
+    S-->>B: 200 — { new data }
+    Note over B,S: wasteful: most requests return nothing,<br/>and updates are late by up to one poll interval
+```
+
+Polling is wasteful (most requests return nothing) and laggy (an update waits until the next poll). What you actually want is a **connection that stays open**, so the server can speak whenever it has something to say. That is precisely a TCP socket's natural behavior — but the browser couldn't open one directly. WebSocket is the bridge.
+
+## How a WebSocket starts: the upgrade
+
+A WebSocket doesn't bypass HTTP — it **begins** as an ordinary HTTP request and then *transforms*. The browser sends a normal-looking request carrying a special header, `Upgrade: websocket`. If the server agrees, it replies "switching protocols," and from that instant **the same TCP connection stops speaking HTTP and starts speaking WebSocket** — a persistent, full-duplex (both directions at once) channel.
+
+```{mermaid}
+sequenceDiagram
+    participant B as Browser
+    participant S as Server
+    B->>S: HTTP GET  (Upgrade: websocket)
+    S-->>B: 101 Switching Protocols
+    Note over B,S: same TCP socket — now full-duplex WebSocket
+    par either side may speak anytime
+        S-->>B: push "update"
+        B->>S: send "command"
+    end
+    B--xS: close
+```
+
+The key wins:
+
+- It starts over the **normal web port** (80/443), so it sails through firewalls and proxies that already allow web traffic.
+- After the upgrade, the connection is **kept open** and is **two-way** — the server can push without being asked. That's the whole point.
+
+## The full layer stack
+
+So a WebSocket message is, underneath, just **TCP bytes** — with WebSocket framing wrapped around them, and (usually) a convenience library wrapped around *that*:
+
+```
+your application event
+   └─ Socket.IO      (named events, reconnect, sid)
+        └─ WebSocket  (keeps the connection open, server can push)
+             └─ TCP    (reliable, ordered, private byte-stream)  ← the actual transport
+                  └─ IP (routing to the machine)
+```
+
+It's worth separating *what each layer buys you*, because they solve genuinely different problems:
+
+- **TCP** does the real transport work: it guarantees each message's bytes arrive **complete, in order, and only to that one client** — if a packet drops, TCP silently resends it. This is why a message never shows up half-corrupted or out of sequence. (This is the layer from the previous chapter.)
+- **WebSocket** solves a *different* problem — not reliability, but **"the server can push without being asked."** It upgrades one HTTP connection into a persistent two-way pipe, so the server can send the instant it has something. **That's what makes it *streaming* rather than *polling*.**
+- **Socket.IO** adds the developer conveniences on top: named events, automatic reconnection, and per-client IDs.
+
+::: {.callout-note collapse="true"}
+## ▶ Why TCP and not UDP for a real-time stream?
+
+TCP's reliability isn't free — it brings **head-of-line blocking**. Because TCP refuses to hand your program byte *N+1* until byte *N* has arrived, a single lost packet from an *old* message makes the *next* one wait behind the retransmit. For most data that's exactly what you want; for some it isn't.
+
+This is precisely why **real-time video** (a video call, live TV) often *avoids* TCP and rides **UDP** instead — there, a dropped frame is better skipped than waited for, and freshness beats completeness. UDP is the "radio broadcast" transport: fast, connectionless, no delivery guarantees.
+
+WebSocket runs on **TCP**, so it is the right choice when you stream **discrete messages you must not lose or scramble** (chat, events, structured data, individual result frames) — *not* a continuous 60 fps feed where a stale frame is worthless.
+
+> **WebSocket gives you the always-open, server-can-push pipe; TCP underneath makes the streamed bytes reliable, ordered, and private. Use it when losing or reordering a message is worse than a little latency.**
+
+If you ever need true high-rate live video, *that* is the moment you'd reconsider the transport — WebRTC / UDP territory.
+:::
+
+## What Socket.IO adds
+
+Raw WebSocket gives you one anonymous stream of bytes in each direction. **Socket.IO** wraps it and adds the things you actually want when building an app:
+
+1. **Named events.** Instead of inspecting raw bytes, you `emit("chat", payload)` on one side and `socket.on("chat", handler)` on the other. Many independent named channels share the one connection.
+2. **Automatic reconnection.** If the connection drops, the client transparently re-dials and resumes — you don't hand-roll retry logic.
+3. **A per-client session id, the `sid`.** Every connected client gets a short label the server can use to refer to it.
+4. **Rooms.** A way to tag a subset of clients so you can target a group with one call.
+
+::: {.callout-note collapse="true"}
+## ▶ What a `sid` actually is — and why it's only a *local* name
+
+When a client connects, Socket.IO assigns that conversation a **session id** (`sid`) — a short string like `"x8Kf…"`. It is just a **label for one of those per-client sockets** the server is holding.
+
+Crucially, the `sid` is a *lookup key into a table that lives inside the server process*: `sid → that client's socket`. Handing the `sid` string to another process is like handing someone the *extension number* "37" — useless unless you are sitting at the switchboard that actually has handset #37 plugged in. The switchboard (the table) lives in one server process's memory.
+
+This is the same lesson as the file-descriptor point from the previous chapter, one level up: **a `sid` lets you *name* a connection, not *reach into another process* to use it.** It matters the moment you have more than one process — which is exactly the situation the Admach chapter explores.
+:::
+
+## Is it *finally* a broadcast? (No.)
+
+This is the question that survives every layer, so let's kill it once and for all.
+
+::: {.callout-warning}
+## A WebSocket is never a broadcast
+
+WebSocket is built on **TCP**, and TCP is a private 1-to-1 byte stream. 50 browsers = **50 separate WebSocket connections**, each its own socket held by the server.
+
+"Send to everyone" (`io.emit(...)`, or emitting to a room) is **always** the server **looping over the connections it holds and writing a copy into each** — application-level fan-out, never a network broadcast. There is no shared frequency; there is one busy operator with a stack of handsets.
+:::
+
+::: {.callout-note collapse="true"}
+## ▶ But pub/sub systems *feel* like broadcast — aren't they?
+
+Redis pub/sub, MQTT, Kafka — they *feel* like broadcast, but underneath they work exactly the same way: a **broker holds each subscriber's connection** and copies the message to each one. The fan-out is just moved into the broker. True one-to-many-on-the-wire broadcast does exist — **UDP multicast** — but it is connectionless and unreliable, the opposite of the guarantees you rely on with WebSockets. So whenever you see "broadcast" in a TCP-based system, read it as "a loop someone else is running for you."
+:::
+
+## Where this fits
+
+You now have the whole stack, from the raw socket of the previous chapter up to a named, reliable, browser-friendly event: **socket → TCP → WebSocket → Socket.IO → your event.** You know *why* the browser needed WebSockets (HTTP can't push), how the upgrade works, why it rides TCP, and that "broadcast" is always a loop.
+
+So far this has all been *concepts*. Before you write WebSocket code, one prerequisite stands in the way: WebSocket servers are **async**, and the next chapter, **[Python Concurrency](04_python_concurrency.qmd)**, builds that foundation — threads, processes, and the `async`/`await` event loop — which also explains *why* Admach runs as two separate processes. With that in hand, **[WebSocket Programming](05_websocket_programming.qmd)** turns every idea here into real, runnable code: an echo server, a server that *pushes* without being asked, and a `python-socketio` server fanning one message out to many clients. Theory here; foundation next; hands-on after.

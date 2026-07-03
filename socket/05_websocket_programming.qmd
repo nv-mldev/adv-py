@@ -1,0 +1,359 @@
+---
+title: "WebSocket Programming — build it, run it, watch it push"
+---
+
+> *"I've read what a WebSocket is, and I know the async event loop. Now show me one actually working — server pushing to client, with code I can run."*
+
+This chapter assumes two things behind you: the [WebSockets & Socket.IO concepts](03_websockets_and_socketio.qmd) (the HTTP upgrade, the `socket → TCP → WebSocket → Socket.IO` stack, "broadcast is a loop") and [Python Concurrency](04_python_concurrency.qmd) (`async def`, `await`, the single event loop, *don't block the loop*). With both in hand, the WebSocket code below reads cleanly — every `async`/`await` means exactly what you learned it means.
+
+Each stage gives you the **workflow first** — a diagram and pseudocode so you understand *what* you're building and *why* — then the real Python, written exactly as you'd put it in a file.
+
+```{mermaid}
+flowchart LR
+    S1["<b>Stage 1</b><br/>Echo server<br/>the upgrade + a<br/>two-way pipe, real"]
+    S2["<b>Stage 2</b><br/>Server pushes<br/>speaks first, unasked<br/>(the whole point)"]
+    S3["<b>Stage 3</b><br/>Named events<br/>+ many clients<br/>'broadcast = a loop'"]
+    S1 --> S2 --> S3
+    classDef a fill:#2196F3,color:#fff;
+    class S1,S2,S3 a;
+```
+
+::: {.callout-tip}
+## How to run the code in this chapter
+
+These are **two-program** demos — a server and a client — so you run them the way real WebSocket programs run: **the server in one terminal, the client in another.** Copy each snippet into the named file and run it with `python <file>.py`. The expected output is shown after each pair; your exact text may vary slightly.
+
+First, install the two libraries (the same ones Admach uses):
+
+```bash
+pip install websockets python-socketio aiohttp
+```
+:::
+
+## Stage 1 — A WebSocket echo server
+
+**Goal:** see the [HTTP→WebSocket upgrade](03_websockets_and_socketio.qmd) and the persistent two-way pipe actually happen. The server echoes back whatever the client sends, prefixed with `echo:`.
+
+### The workflow, before the code
+
+```{mermaid}
+sequenceDiagram
+    participant C as Client
+    participant S as WS server :8765
+    Note over S: serve(handler) — waiting<br/>(the "listen" from socket basics)
+    C->>S: connect("ws://localhost:8765")
+    Note over C,S: HTTP request w/ Upgrade: websocket
+    S-->>C: 101 Switching Protocols
+    Note over C,S: same socket — now a WebSocket
+    C->>S: send("hello")
+    S-->>C: send("echo: hello")
+    C--xS: close
+```
+
+In pseudocode — read this until it feels obvious, *then* look at the Python:
+
+```
+SERVER:
+    define handler(connection):          # the library runs this once PER connected client
+        for each message arriving on connection:
+            send back  "echo: " + message
+    start serving handler at ws://localhost:8765
+    keep the server alive, waiting for clients
+
+CLIENT:
+    open a connection to ws://localhost:8765    # this performs the upgrade
+    send "hello"
+    receive one reply and print it
+    close
+```
+
+Notice the shape is the same server-waits / client-dials asymmetry from [Socket Basics](02_socket_basics.qmd) — `serve()` is "listen and wait," `connect()` is "dial." And every `await` is the event-loop yield point from the [concurrency chapter](04_python_concurrency.qmd): *"this will wait — loop, go handle someone else."*
+
+### The code
+
+**`echo_server.py`** — run this first, in terminal 1:
+
+```python
+# echo_server.py  —  python echo_server.py
+import asyncio
+import websockets
+
+async def handler(connection):
+    # This coroutine runs once per connected client — its own private conversation.
+    async for message in connection:                 # await each arriving message
+        print(f"[server] received {message!r}")
+        await connection.send(f"echo: {message}")     # push the echo back down this socket
+
+async def main():
+    # serve() = listen + wait (the upgrade is handled for us on each connect)
+    async with websockets.serve(handler, "localhost", 8765):
+        print("[server] listening on ws://localhost:8765")
+        await asyncio.Future()        # run forever (until Ctrl-C)
+
+asyncio.run(main())                   # start the single event loop
+```
+
+**`echo_client.py`** — run this second, in terminal 2:
+
+```python
+# echo_client.py  —  python echo_client.py
+import asyncio
+import websockets
+
+async def main():
+    async with websockets.connect("ws://localhost:8765") as ws:   # connect = upgrade
+        print("[client] connected (HTTP upgraded → WebSocket)")
+        await ws.send("hello")
+        reply = await ws.recv()
+        print(f"[client] got back {reply!r}")
+
+asyncio.run(main())
+```
+
+**Expected output**
+
+Terminal 1 (server):
+```
+[server] listening on ws://localhost:8765
+[server] received 'hello'
+```
+Terminal 2 (client):
+```
+[client] connected (HTTP upgraded → WebSocket)
+[client] got back 'echo: hello'
+```
+
+::: {.callout-tip}
+## What you just saw
+
+`websockets.connect(...)` sent an ordinary HTTP request carrying `Upgrade: websocket`; `websockets.serve(...)` answered `101 Switching Protocols`; and from that point the *same* connection carried `send`/`recv` in both directions. That is the entire upgrade from the concepts chapter, executed. The `handler` runs once per client — the per-client conversation socket idea from [Socket Basics](02_socket_basics.qmd), now in WebSocket form.
+:::
+
+## Stage 2 — The server *pushes* without being asked
+
+**Goal:** prove the single most important property — the reason WebSockets exist. With plain HTTP the server can only *answer* requests. Here the server **speaks first, repeatedly**, while the client just listens.
+
+### The workflow, before the code
+
+```{mermaid}
+sequenceDiagram
+    participant C as Client (just listens)
+    participant S as WS server :8766
+    C->>S: connect (one time)
+    loop server's own schedule
+        S-->>C: push "tick 1"
+        S-->>C: push "tick 2"
+        S-->>C: push "tick 3"
+    end
+    Note over C,S: client never asked — server initiated every message
+```
+
+Pseudocode — the asymmetry is the lesson:
+
+```
+SERVER handler(connection):
+    repeat N times:
+        send  "tick <n>"        # SERVER initiates — no request triggered this
+        wait a short moment
+
+CLIENT:
+    open connection (once)
+    keep receiving and printing whatever the server pushes,
+        until the server closes the line
+```
+
+Compare to a normal web request: there, the client would have to *ask* for each tick (polling, from the concepts chapter). Here it asks **once** to connect, then receives a *stream* the server drives. That inversion is what makes live dashboards, chat, and Admach's inspection feed possible.
+
+### The code
+
+**`push_server.py`** — terminal 1:
+
+```python
+# push_server.py  —  python push_server.py
+import asyncio
+import websockets
+
+async def handler(connection):
+    # The server drives the conversation: it sends on its OWN schedule.
+    for n in range(1, 4):
+        await connection.send(f"tick {n}")     # server speaks first — no request needed
+        print(f"[server] pushed 'tick {n}'")
+        await asyncio.sleep(0.5)               # await, so the loop isn't blocked
+    # handler returns → this client's connection closes
+
+async def main():
+    async with websockets.serve(handler, "localhost", 8766):
+        print("[server] listening on ws://localhost:8766")
+        await asyncio.Future()
+
+asyncio.run(main())
+```
+
+**`push_client.py`** — terminal 2:
+
+```python
+# push_client.py  —  python push_client.py
+import asyncio
+import websockets
+
+async def main():
+    async with websockets.connect("ws://localhost:8766") as ws:
+        print("[client] connected — now only listening, never asking")
+        try:
+            while True:
+                message = await ws.recv()           # just receive whatever is pushed
+                print(f"[client] received push: {message!r}")
+        except websockets.ConnectionClosed:
+            print("[client] server finished pushing and closed the line")
+
+asyncio.run(main())
+```
+
+**Expected output**
+
+Terminal 1 (server):
+```
+[server] listening on ws://localhost:8766
+[server] pushed 'tick 1'
+[server] pushed 'tick 2'
+[server] pushed 'tick 3'
+```
+Terminal 2 (client):
+```
+[client] connected — now only listening, never asking
+[client] received push: 'tick 1'
+[client] received push: 'tick 2'
+[client] received push: 'tick 3'
+[client] server finished pushing and closed the line
+```
+
+::: {.callout-important}
+## The whole reason WebSockets exist, in one output
+
+Read the client: after connecting, it sent **zero** requests, yet received three messages. The server drove the conversation. **A plain HTTP server cannot do this** — it can only reply to a request. This server-push ability is *exactly* what Admach relies on to stream inspection frames the instant a camera grabs one, instead of the browser endlessly polling "any new frame yet?".
+:::
+
+## Stage 3 — Named events and many clients (Socket.IO)
+
+**Goal:** move from one anonymous byte-stream to **named events** (`emit` / `on`), and watch the concepts chapter's central claim happen — **"send to everyone" is the server looping over the clients it holds, not a broadcast.**
+
+This stage uses `python-socketio` — the *same library Admach's server uses* — so what you run here is one step from the real code in [Sockets in Admach](06_admach_sockets.qmd).
+
+### The workflow, before the code
+
+```{mermaid}
+flowchart LR
+    A["Client A<br/>on('news')"] <-->|"private socket, sid A"| SVR
+    B["Client B<br/>on('news')"] <-->|"private socket, sid B"| SVR
+    SVR["Socket.IO server<br/>on 'chat' → emit('news') to ALL<br/><i>= loop over {A, B}</i>"]
+    classDef s fill:#9C27B0,color:#fff;
+    class SVR s;
+```
+
+Pseudocode:
+
+```
+SERVER (Socket.IO):
+    when a client CONNECTS:        print its sid   ("a client dialed in")
+    when a "chat" event arrives:   emit a "news" event to EVERYONE
+                                   (the library loops over every held client)
+
+CLIENT (run TWO copies, naming them A and B):
+    register: when a "news" event arrives → print it
+    connect
+    emit a "chat" event with some text
+
+EXPECT: BOTH clients receive the "news" — because emit-to-all
+        copies the message into each client's own socket, one by one.
+```
+
+The thing to watch: **one** `chat` produces a `news` delivery to **every** connected client. That is the loop — there is no shared channel; the server fans out.
+
+### The code
+
+**`sio_server.py`** — terminal 1:
+
+```python
+# sio_server.py  —  python sio_server.py
+import socketio
+from aiohttp import web
+
+sio = socketio.AsyncServer(cors_allowed_origins="*")   # the "switchboard"
+app = web.Application()
+sio.attach(app)
+
+@sio.event
+def connect(sid, environ):
+    print(f"[server] client {sid[:6]}… dialed in")
+
+@sio.event
+async def chat(sid, data):
+    print(f"[server] got 'chat' {data!r} → emitting 'news' to ALL clients")
+    await sio.emit("news", f"NEWS: {data}")     # fan-out = loop over every client
+
+if __name__ == "__main__":
+    web.run_app(app, host="localhost", port=8767)
+```
+
+**`sio_client.py`** — run this in terminal 2 **and** terminal 3 (pass a name so you can tell them apart):
+
+```python
+# sio_client.py  —  python sio_client.py A      (and in another terminal:  python sio_client.py B)
+import sys
+import asyncio
+import socketio
+
+name = sys.argv[1] if len(sys.argv) > 1 else "?"
+client = socketio.AsyncClient()
+
+@client.event
+async def news(data):
+    print(f"[client {name}] received 'news': {data!r}")
+
+async def main():
+    await client.connect("http://localhost:8767")
+    if name == "A":                       # let only A start the conversation
+        await client.emit("chat", "hello from A")
+    await client.wait()                   # stay connected, listening for 'news'
+
+asyncio.run(main())
+```
+
+**Expected output** (start the server, then client B, then client A)
+
+Terminal 1 (server):
+```
+[server] client a1b2c3… dialed in
+[server] client d4e5f6… dialed in
+[server] got 'chat' 'hello from A' → emitting 'news' to ALL clients
+```
+Terminal 2 (client B):
+```
+[client B] received 'news': 'NEWS: hello from A'
+```
+Terminal 3 (client A):
+```
+[client A] received 'news': 'NEWS: hello from A'
+```
+
+::: {.callout-tip}
+## What you just saw — "broadcast is a loop", proven
+
+Client **A** sent a single `chat`. The server's `emit("news", ...)` then delivered that message to **both** A and B — two separate sends, one per connected client. There was no shared frequency; `emit`-to-all is the library walking its list of held client sockets and copying the message into each. That is precisely the concepts-chapter claim: **N clients = N sends.** Admach's server does the *exact same thing* to push one inspection frame to every connected browser.
+:::
+
+## Recap — what you can now build
+
+You built all three pillars of the concepts chapter, as real two-program demos:
+
+| Stage | What you ran | The idea it proved |
+|---|---|---|
+| 1 | echo server + client | the HTTP **upgrade** and the two-way pipe are real |
+| 2 | push server + client | the server can **speak first** — the reason WebSockets exist |
+| 3 | Socket.IO + two clients | **named events**, and "**broadcast is a loop**" (N clients = N sends) |
+
+Every one used the same library (`python-socketio` / `websockets`) and the same `async`/`await`/event-loop patterns from the concurrency chapter.
+
+## Where this fits
+
+You've now *written* WebSocket code, not just read about it. The next part of the book leaves the toy demos and opens the **real Admach inspection system**: a live `python-socketio` server (`socketapp.py`) and a React client. In [Sockets in Admach](06_admach_sockets.qmd) you'll recognise every piece — `@sio.event def connect`, `sio.emit(...)`, the per-client `sid` — and use them to answer the question no metaphor prepares you for: *why an inspection image has to travel through a queue and a second process before it reaches the browser.* (And you already know the answer's shape from the [concurrency chapter](04_python_concurrency.qmd): blocking loop, separate process.)

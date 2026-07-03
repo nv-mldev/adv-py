@@ -1,0 +1,93 @@
+---
+title: "Admach Real-Time Architecture — what the system *should* look like"
+---
+
+> *"If client and server are just roles, could the UI side run the socket server and let Python dial in as a client? And while we're at it — do we even need two Python processes?"*
+
+The [previous chapter](06_admach_sockets.qmd) explained the *current* socket path: `app.py → Queue → socketapp.py → browser`, and why the connection lives where it was `accept()`ed. This chapter steps up a level and asks the design question that path provokes: **given everything we now know, what is the clean architecture for Admach's real-time layer?**
+
+We'll reason through three tempting changes — flipping the client/server roles, merging the two Python processes, and adding a Node gateway — and land on a concrete recommendation, grounded in the actual code.
+
+## The proposed role-flip — and why it's the wrong move *here*
+
+A reader who has absorbed the "roles are just who-waits-vs-who-dials" idea immediately asks the right question: *could the **UI side** run a Node socket server and let Python **dial in as a client**?*
+
+The idea: stand up a **Node socket server** on the UI side; have the Python process **`connect()` into it** as a client and push frames; Node fans them out to browsers.
+
+```
+camera → Python ─(serialize)→ network hop → Node ─(relay)→ browser
+```
+
+It's architecturally sound, and it's the right choice *when the data comes from outside the hub* or when many producers feed one switchboard. But in Admach the frames are **born inside the Python process** — Python already owns the cameras and the PLC. Inserting Node between Python and the browser adds a **serialize + extra network hop + relay** to a *latency-sensitive, high-bandwidth* path (base64 frames from four cameras) for **no gain** — Node can't see the cameras; it would only copy bytes through.
+
+::: {.callout-important}
+## The principle that decides it
+
+**The process that owns the data should own the socket that ships it.** Python owns the frames, so Python should own the frame-carrying socket. That is *already* what `socketapp.py` does — and it's correct. Don't relay frames through a process that adds nothing to them.
+:::
+
+So the role-flip is a real tool — reach for it when frames originate *outside* Python, or when one hub must serve many producers. Admach is neither.
+
+## Should we collapse `app.py` and `socketapp.py` into one process?
+
+Tempting — the `multiprocessing.Queue` looks like ceremony. **But no, and this is the load-bearing decision.** The capture loop in `app.py` is a hard **blocking** loop: `while True` with synchronous `time.sleep(5)` ("reduce blur from motion"), blocking camera grabs (`RetrieveResult(timeout, TimeoutHandling_ThrowException)`), and synchronous PLC reads/writes (`snap7` / `plc_utils`). An async Socket.IO server *must not* share a thread with code that blocks for seconds at a time — it would freeze every client during each grab.
+
+So the two-process split is **not accidental ceremony — it's the correct defensive design.** The blocking hardware loop lives in its own process; the always-listening async server lives in another; the `multiprocessing.Queue` is the one-way handoff between them. Keep it.
+
+::: {.callout-note collapse="true"}
+## ▶ The general rule this is an instance of
+
+*Blocking, synchronous work and an async event loop do not belong in the same thread.* When you have a hard real-time/hardware loop **and** a fan-out network server, isolating them in separate processes (with a queue between) is the textbook pattern — the queue is the seam that lets each run at its own rhythm. Admach arrived at exactly this. (A future chapter on *concurrency models* — "why two processes?" — is this story told in full.)
+:::
+
+## The actual smell — and the recommended architecture
+
+Look one level up from the socket. Admach already runs **multiple backends**, and the browser talks to all of them directly:
+
+```
+Browser ──► loginservice (Node :5000)   auth / JWT
+        ──► server       (Node :5001)   files, S3, config, docker control
+        ──► Socket       (Python :5004) live frames   ← the previous chapter
+```
+
+Three hardcoded origins, and the frame socket has **no authentication at all** (the `connect` handler accepts anyone — see the security warning in the [previous chapter](06_admach_sockets.qmd)). *That* is the real architectural weakness, not the queue.
+
+The clean shape keeps the frame path exactly as-is and puts Node where it actually adds value — **as a thin API gateway / reverse proxy in front of everything**, so the browser sees one authenticated origin:
+
+```{mermaid}
+flowchart TB
+    B["Browser (React)<br/>single origin :443"]
+    GW["<b>Node gateway</b> (:443)<br/>terminates TLS · checks JWT once at the edge"]
+    L["loginservice (Node)<br/>auth"]
+    S["server (Node)<br/>files · S3 · config"]
+    PY["<b>Python Socket server</b> (:5004)<br/>one async process, owns browser sockets"]
+    CAP["Python capture process<br/>blocking camera + PLC loop"]
+    B --> GW
+    GW -->|/auth/*| L
+    GW -->|/api/*| S
+    GW -->|/ws/* — proxy the WebSocket UPGRADE,<br/>NOT a re-emit of frames| PY
+    CAP -->|multiprocessing.Queue| PY
+    classDef gw fill:#2196F3,color:#fff;
+    classDef py fill:#9C27B0,color:#fff;
+    class GW gw;
+    class PY,CAP py;
+```
+
+What each move buys you:
+
+1. **One origin for the browser.** No more three hardcoded hosts; the gateway routes `/auth`, `/api`, `/ws` internally.
+2. **Authentication moves to the edge — and finally guards the socket.** The gateway validates the JWT on the WebSocket *upgrade* before proxying to Python, closing the "the socket asks for no ID" hole without putting auth logic in the hot loop.
+3. **Node proxies the WS upgrade; it does *not* relay frames.** This is the crucial distinction from the rejected flip. After the upgrade is proxied, frame bytes still flow **Python → browser over one TCP/WebSocket connection**. Node is on the *handshake* path, never on the *per-frame* path — so it adds no per-frame latency.
+4. **The blocking capture loop stays isolated** behind its `multiprocessing.Queue`, untouched.
+
+## The recommendation in one line
+
+> **Keep Python as the WebSocket server for frames (the data owner ships the data); keep the `app.py` / `socketapp.py` queue split (the hardware loop is blocking and must stay isolated); and add Node as a thin auth gateway / reverse proxy that *proxies the WS upgrade* rather than relaying frames.** This gives the UI a single authenticated origin and fixes the unauthenticated socket — without inserting anything into the latency-critical frame path.
+
+The role-flip (Node as socket *server*, Python as *client*) is the right tool when frames originate *outside* Python or when one hub serves many producers. Admach is neither — so the clean answer is to leave the frame path alone and let Node earn its keep at the edge.
+
+## Where this fits
+
+This closes the socket arc: you went from *what a socket is* ([Ch. 2](02_socket_basics.qmd)), to *how a browser holds one live* ([Ch. 3](03_websockets_and_socketio.qmd)), to *how Admach actually wires it* ([Ch. 6](06_admach_sockets.qmd)), to *what it should be* (here).
+
+The recommendation deliberately **keeps** the `app.py`/`socketapp.py` split. The reason — a blocking hardware loop next to an async server — is a story about *concurrency models*, which you already have from **[Python Concurrency](04_python_concurrency.qmd)**: blocking code and an async event loop cannot share a thread, so the blocking camera/PLC loop *must* live in its own process. That chapter is why this recommendation isn't arbitrary.
