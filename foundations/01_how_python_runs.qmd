@@ -67,7 +67,30 @@ At its core, the CPython interpreter does one thing over and over:
 2. Do what it says.
 3. Move to the next one.
 
-That's it — a loop that reads instructions one by one until the program ends. To keep its place, the interpreter remembers *which instruction comes next*. (This "you are here" marker is what people call the **program counter** — it's just a bookmark.)
+That's it — a loop that reads instructions one by one until the program ends. To keep its place, the interpreter must remember *which instruction comes next*. That marker has a name.
+
+#### The program counter
+
+The value that answers "which instruction runs next?" is the **program counter** (PC), also called the *instruction pointer*. At the hardware level the PC is a dedicated **CPU register that holds the address of the next instruction** to execute. Every CPU runs a *fetch–decode–execute* cycle, and the PC is what makes it a loop:
+
+1. **Fetch** — read the instruction stored at the address the PC currently holds.
+2. **Advance** — bump the PC forward to the following instruction.
+3. **Execute** — carry out the instruction that was fetched.
+
+Because "where do we go next?" is nothing more than *the number sitting in the PC*, control flow is just **writing a new value into it**. A straight-line program lets the PC step forward one instruction at a time; a jump, loop, `if`, function call, or return works by *overwriting* the PC with a different address instead of letting it increment.
+
+**CPython mirrors this in software.** The interpreter is itself a C program running on the real CPU, so it has two program counters stacked on top of each other:
+
+- the **hardware PC**, a physical register driving the C code of the interpreter itself, and
+- a **bytecode "PC"** — the interpreter's own pointer to the next *bytecode* instruction in your Python function. In CPython's C source this is a local variable named `next_instr`, and each execution frame records its progress as an offset called `f_lasti` ("index of the last instruction executed").
+
+So when the interpreter loop says "look at the next instruction," it is literally reading through the bytecode at the position its bytecode-PC points to, then advancing that pointer — the same fetch-and-advance rhythm, one level up from the metal.
+
+**Pin this down now, because it's the single most common mix-up: the PC points at _code_, never at your data.** It only ever holds a position *inside the bytecode* — which instruction runs next. The addresses of your *objects* (the "arrows" you'll meet a couple of sections from now) live in the frame's slots and on the operand stack; they never sit in the PC. So the PC answers *"where am I in the program?"* — not *"where is my data?"* The [four-region video](#fig-where-things-live) further down makes the split visible: the PC slides down the code on the left while the arrows point off into the heap on the right.
+
+::: {.callout-note}
+This single "which instruction is next" value is precisely what the concurrency chapters mean when they say **each thread has its own program counter**. Two threads can be running the very same function yet sit on different lines at the same instant, because each keeps its own PC. Hold onto that — it's the whole reason a thread can be paused and resumed exactly where it left off.
+:::
 
 **Where do the values go while it works?**
 
@@ -94,7 +117,7 @@ Running `a + b`: `LOAD_FAST a` and `LOAD_FAST b` push two plates; `BINARY_OP +` 
 
 You might wonder: if `x`, `y`, and `z` are values, do they *live* on the stack? No — and getting this exactly right now will save you real confusion later.
 
-- A **variable** has a **home slot** with its name on it. `x`, `y`, `z` each get one slot in the frame.
+- A **variable** has a **home slot** with its name on it — a reserved spot, in the workspace for the code that's *currently running*, that nothing else can use. `x`, `y`, `z` each get one such slot. *(That workspace has a proper name — the **frame** — which we build up in **The call stack** below. Even a plain script with no functions has one: the module's own frame. For now, just picture a row of named lockers.)*
 - Here is the key: the slot does **not** hold the object itself. The object lives somewhere else in memory (on the **heap** — you'll meet it properly a few sections from now), and the slot holds only a **reference** to it: think of it as an *arrow* pointing at the object.
 - The **operand stack** is just a **work table**. It, too, holds arrows to objects — never the objects themselves.
 
@@ -127,12 +150,20 @@ Two things to take away:
 1. **`=` becomes a `STORE`, and `STORE` empties the table.** It lifts the top arrow off the table and files it into a named locker. So the stack never carries leftovers from the previous line — each statement gets a clean table.
 2. **`LOAD_FAST` copies the *arrow*, not the object.** Loading `x` copies `x`'s reference onto the table; locker `x` keeps pointing at the same object. That's why the same `x` can be reused again and again (`z = x + 5`, then `s = y + x`, then `r = z + x`) — and it's also why two names can end up pointing at the *very same* object. Hold that thought: it is the whole basis of the aliasing you'll meet in **Names are references, not boxes**.
 
+Here is the whole thing in motion. Watch all four regions at once as `z = x + 5` runs: the **program counter** slides down the *code* (never touching a data address); the **frame** slots and the **operand stack** both hold only **arrows**; and the **objects** sit still on the **heap** while the arrows come and go. The key beat: when `LOAD_FAST x` runs, `x`'s locker *keeps* its arrow and the table gets a *copy* — so one object ends up with two arrows pointing at it.
+
+::: {#fig-where-things-live}
+{{< video _media/where_things_live.mp4 >}}
+
+`z = x + 5`, region by region: names and operands hold **arrows**; objects live on the **heap**; the **PC** points at code. Notice the work table is empty again once `STORE_FAST z` files the result away.
+:::
+
 ::: {.callout-important}
 ## What the operand stack does and does not hold
 
 - **References (arrows) to objects** visit the stack — copied there by `LOAD_FAST` (from a slot) and `LOAD_CONST` (for a constant).
 - The **object itself never moves onto the stack** — only its address does. Copying an arrow does not copy the object.
-- The variable's **name / home slot** never goes on the stack either — it stays in the frame's locals.
+- The variable's **name / home slot** never goes on the stack either — it stays in its named locker (the frame's locals).
 
 This is the seed of a bigger idea: a variable is a *name pointing at an object*, not a box holding one. We make that explicit in **Names are references, not boxes**.
 :::
