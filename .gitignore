@@ -13,3 +13,8 @@
 /.venv-manim/
 # Manim render output (regenerated from foundations/_manim/operand_stack.py)
 /media/
+
+# Claude Code local state / editor artifacts — not part of the book
+/.claude/
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
